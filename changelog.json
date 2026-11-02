@@ -5,6 +5,20 @@
 		{
 			"changes": [
 				{
+					"kind": "fixed",
+					"summary": "Allow complete uneven asset answers without per-block word quotas while retaining document and evidence safeguards",
+					"symbols": [
+						"draftPartnershipAsset",
+						"editPartnershipAsset"
+					]
+				}
+			],
+			"date": "2026-11-02",
+			"version": "0.9.11"
+		},
+		{
+			"changes": [
+				{
 					"kind": "added",
 					"summary": "Preserve source-attributed provider company context independently of financial calculation inputs.",
 					"symbols": [

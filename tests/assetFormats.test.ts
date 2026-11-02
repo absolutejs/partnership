@@ -14,7 +14,7 @@ for(const assetType of PARTNERSHIP_ASSET_TYPES){
    const deduped=req.validate({sections:[{heading:format.headings[0],blocks:[block]},{heading:format.headings[0],blocks:[block]}],missingInputs:[]});
    expect(deduped.sections).toHaveLength(1);
    expect(deduped.sections[0].blocks).toHaveLength(1);
-   const perSection=Math.max(1,Math.floor(format.maxBlocks/format.maxSections));
+   const perSection=format.maxBlocks;
    expect(payload.compositionBudget.maxBlocksPerSection).toBe(perSection);
    expect(JSON.stringify(req.schema)).toContain('\"maxItems\":'+perSection);
    expect(()=>req.validate({sections:[{heading:format.headings[0],blocks:Array.from({length:perSection+1},()=>({kind:'proposal',text:'Consider a discovery conversation.'}))}],missingInputs:[]})).toThrow();
@@ -73,17 +73,25 @@ test('non-legal sheets can compose concise cited prose without changing their ev
  await expect(draftPartnershipAsset({assetType:'term_sheet',bounds:{markdownMin:1,markdownMax:10000,titleMin:1,titleMax:100},sources,profile:{},match:{}},{generateObject:async req=>({object:req.validate({sections:[{heading:'Scope',blocks:[{kind:'statement',text:'Workshops are available.',evidenceIds:['e1']}]}],missingInputs:[]})})})).rejects.toThrow();
 });
 
- test('authored prose budgets are enforced in the provider schema without truncating citations',async()=>{
- await draftPartnershipAsset({assetType:'sell_sheet',bounds:{markdownMin:1,markdownMax:10000,titleMin:1,titleMax:100},sources,profile:{},match:{}},{generateObject:async req=>{
- const payload=JSON.parse(req.messages[0]!.content);
- expect(payload.compositionBudget.maxAuthoredBlockWords).toBe(25);
- expect(JSON.stringify(req.schema)).toContain('pattern');
- expect(req.systemPrompt).not.toContain('Only announcement documents');
- const plan=(text:string)=>({sections:[{heading:'Offer',blocks:[{kind:'statement',text,evidenceIds:['e1']}]}],missingInputs:[]});
- expect(()=>req.validate(plan('word '.repeat(26)))).toThrow('at most 25 words');
- return {object:req.validate(plan('We sell workshops.'))};
+test('FAQ answers longer than 33 words and uneven sections retain all text and citations',async()=>{
+ const text='Before agreeing to a workshop, the partner should confirm the intended audience, available dates, delivery location, accessibility requirements, and the responsibilities of each team. These are proposed preparation steps, not agreed commercial terms, and any unresolved details must be confirmed together.';
+ expect(text.split(/\s+/).length).toBeGreaterThan(33);
+ const result=await draftPartnershipAsset({assetType:'partnership_faq',bounds:{markdownMin:1,markdownMax:10000,titleMin:1,titleMax:100},sources,profile:{},match:{}},{generateObject:async req=>{
+  const payload=JSON.parse(req.messages[0]!.content);
+  expect(payload.compositionBudget).not.toHaveProperty('maxAuthoredBlockWords');
+  const object={sections:[{heading:'Offer',blocks:[{kind:'statement',text:'We sell workshops.',evidenceIds:['e1']},...Array.from({length:4},()=>({kind:'proposal',text}))]},{heading:'Next steps',blocks:[{kind:'question',text:'Who will confirm the details?'}]}],missingInputs:[]};
+  return {object:req.validate(object)};
  }});
- });
+ expect(result.evidenceDocument.plan.sections[0]?.blocks).toHaveLength(5);
+ expect(result.markdown.replaceAll("\\.", ".")).toContain(text);
+ expect(result.evidenceDocument.citations[0]?.text).toBe('We sell workshops.');
+});
+
+for(const assetType of ['sell_sheet','enablement_guide','pitch_deck'] as const) test(`${assetType} accepts longer complete answers within the document budget`,async()=>{
+ const text='Consider holding an introductory discussion to identify the intended audience, agree on the questions that need answers, establish responsibilities for gathering supporting information, and determine whether a subsequent planning session would help both teams evaluate the proposed opportunity.';
+ const result=await draftPartnershipAsset({assetType,bounds:{markdownMin:1,markdownMax:10000,titleMin:1,titleMax:100},sources,profile:{},match:{}},{generateObject:async req=>({object:req.validate({sections:[{heading:ASSET_FORMATS[assetType].headings[0],blocks:[{kind:'proposal',text}]}],missingInputs:[]})})});
+ expect(result.markdown.replaceAll("\\.", ".")).toContain(text);
+});
 
 test('bounded repairs preserve every untouched block and its exact citations',async()=>{
  const input={assetType:'sell_sheet' as const,bounds:{markdownMin:1,markdownMax:10000,titleMin:1,titleMax:100},sources,profile:{},match:{}};
