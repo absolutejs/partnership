@@ -139,7 +139,7 @@ test('rejected factual blocks can require exact evidence while preserving other 
 });
 
 
-test('source fallback can expand a section while retaining the global document block cap',async()=>{
+test('source fallback expands rejected blocks without discarding verified content at the document cap',async()=>{
  const input={assetType:'sell_sheet' as const,bounds:{markdownMin:1,markdownMax:10000,titleMin:1,titleMax:100},sources,profile:{},match:{}};
  const section=(heading:string)=>({heading,blocks:[{kind:'statement',text:'We sell workshops.',evidenceIds:['e1']},{kind:'statement',text:'We sold tickets.',evidenceIds:['e2']}]});
  const original=await draftPartnershipAsset(input,{generateObject:async req=>({object:req.validate({sections:[section('Offer')],missingInputs:[]})})});
@@ -149,7 +149,10 @@ test('source fallback can expand a section while retaining the global document b
  expect(repaired.evidenceDocument.plan.sections[0]?.blocks).toHaveLength(3);
  expect(repaired.evidenceDocument.plan.sections[0]?.blocks[2]).toEqual(original.evidenceDocument.plan.sections[0]?.blocks[1]);
  const full=await draftPartnershipAsset(input,{generateObject:async req=>({object:req.validate({sections:ASSET_FORMATS.sell_sheet.headings.slice(0,6).map(section),missingInputs:[]})})});
- await expect(edit(full)).rejects.toThrow('section or block limit');
+ const expanded=await edit(full);
+ expect(expanded.evidenceDocument.plan.sections.flatMap(section=>section.blocks)).toHaveLength(13);
+ expect(expanded.evidenceDocument.plan.sections.slice(1)).toEqual(full.evidenceDocument.plan.sections.slice(1));
+ await expect(editPartnershipAsset({...input,currentMarkdown:full.markdown,currentTitle:full.title,currentEvidenceDocument:full.evidenceDocument,instructions:'Add prose.'},{generateObject:async req=>({object:req.validate(patch)})})).rejects.toThrow('section or block limit');
 });
 
 

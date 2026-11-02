@@ -6,6 +6,19 @@
 			"changes": [
 				{
 					"kind": "fixed",
+					"summary": "Allow exact-source recovery to expand rejected factual blocks without discarding verified content; retain authored composition and rendered word limits",
+					"symbols": [
+						"editPartnershipAsset"
+					]
+				}
+			],
+			"date": "2026-11-02",
+			"version": "0.9.12"
+		},
+		{
+			"changes": [
+				{
+					"kind": "fixed",
 					"summary": "Allow complete uneven asset answers without per-block word quotas while retaining document and evidence safeguards",
 					"symbols": [
 						"draftPartnershipAsset",
