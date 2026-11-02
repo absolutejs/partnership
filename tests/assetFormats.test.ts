@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { expect, test } from "bun:test";
 import { ASSET_FORMATS } from "../src/assetFormats";
 import { PARTNERSHIP_ASSET_TYPES, draftPartnershipAsset, editPartnershipAsset } from "../src/assets";
@@ -80,7 +81,8 @@ test('FAQ answers longer than 33 words and uneven sections retain all text and c
   const payload=JSON.parse(req.messages[0]!.content);
   expect(payload.compositionBudget).not.toHaveProperty('maxAuthoredBlockWords');
   const object={sections:[{heading:'Offer',blocks:[{kind:'statement',text:'We sell workshops.',evidenceIds:['e1']},...Array.from({length:4},()=>({kind:'proposal',text}))]},{heading:'Next steps',blocks:[{kind:'question',text:'Who will confirm the details?'}]}],missingInputs:[]};
-  return {object:req.validate(object)};
+  const providerValidated = z.fromJSONSchema(req.schema).parse(object);
+  return {object:req.validate(providerValidated)};
  }});
  expect(result.evidenceDocument.plan.sections[0]?.blocks).toHaveLength(5);
  expect(result.markdown.replaceAll("\\.", ".")).toContain(text);
