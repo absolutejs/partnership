@@ -168,3 +168,31 @@ test('bounded prose repair uses remaining document words instead of the initial 
  expect(result.evidenceDocument.plan.sections[0]?.blocks[0]).toMatchObject({kind:'statement',text});
  expect(result.evidenceDocument.plan.sections[0]?.blocks[1]).toEqual(original.evidenceDocument.plan.sections[0]?.blocks[1]);
 });
+
+
+test('citation metadata does not consume the content allowance but explicit storage limits still hold',async()=>{
+ const longSources=[{id:'intake',label:'Recorded company intake '.repeat(80),kind:'intake',content:'We sell workshops.'}];
+ const run=(bounds:{markdownMax:number;serializedMarkdownMax?:number})=>draftPartnershipAsset({assetType:'partnership_faq',bounds:{markdownMin:1,titleMin:1,titleMax:100,...bounds},sources:longSources,profile:{},match:{}},{generateObject:async req=>({object:req.validate({sections:[{heading:'Offer',blocks:[{kind:'statement',text:'We sell workshops.',evidenceIds:['e1']}]}],missingInputs:[]})})});
+ const result=await run({markdownMax:100});
+ expect(result.markdown.length).toBeGreaterThan(100);
+ expect(result.evidenceDocument.citations[0]?.sourceLabel).toBe(longSources[0]!.label);
+ await expect(run({markdownMax:10})).rejects.toThrow('content limit is 10');
+ await expect(run({markdownMax:100,serializedMarkdownMax:100})).rejects.toThrow('host storage limit is 100');
+});
+
+test('source-only recovery may expand a section past twelve physical blocks',async()=>{
+ const input={assetType:'partnership_faq' as const,bounds:{markdownMin:1,markdownMax:8000,titleMin:1,titleMax:100},sources,profile:{},match:{}};
+ const original=await draftPartnershipAsset(input,{generateObject:async req=>({object:req.validate({sections:[{heading:'Offer',blocks:Array.from({length:12},()=>({kind:'statement',text:'We sell workshops.',evidenceIds:['e1']}))}],missingInputs:[]})})});
+ const result=await editPartnershipAsset({...input,currentMarkdown:original.markdown,currentTitle:original.title,currentEvidenceDocument:original.evidenceDocument,sourceOnlyBlockIndexes:[0],instructions:'Correct only the rejected block.'},{generateObject:async req=>({object:req.validate({replacements:[{index:0,blocks:[{kind:'source',evidenceId:'e1',use:'background'},{kind:'source',evidenceId:'e2',use:'past_result'}]}],additionalSections:[],missingInputs:[]})})});
+ expect(result.evidenceDocument.plan.sections[0]!.blocks).toHaveLength(13);
+ expect(result.evidenceDocument.plan.sections[0]!.blocks.slice(2)).toEqual(original.evidenceDocument.plan.sections[0]!.blocks.slice(1));
+});
+
+
+test('an eight-thousand-character FAQ allowance is not exhausted by generated references',async()=>{
+ const text=Array(33).fill('workshop').join(' ')+'.';
+ const headings=['Offer','Audience','Roles and responsibilities','Commercial terms','Resources','Next steps'];
+ const result=await draftPartnershipAsset({assetType:'partnership_faq',bounds:{markdownMin:1,markdownMax:8000,titleMin:1,titleMax:100},sources:[{id:'source',label:'Recorded partnership intake and business background with source attribution',content:text}],profile:{},match:{}},{generateObject:async req=>({object:req.validate({sections:headings.map(heading=>({heading,blocks:Array.from({length:4},()=>({kind:'statement',text,evidenceIds:['e1']}))})),missingInputs:[]})})});
+ expect(result.markdown.length).toBeGreaterThan(8000);
+ expect(result.evidenceDocument.plan.sections.flatMap(section=>section.blocks)).toHaveLength(24);
+});

@@ -5,6 +5,33 @@
 		{
 			"changes": [
 				{
+					"kind": "breaking",
+					"summary": "Count markdownMax against document content rather than generated provenance; use serializedMarkdownMax when the host needs a hard storage ceiling",
+					"symbols": [
+						"AssetBounds",
+						"draftPartnershipAsset",
+						"editPartnershipAsset"
+					],
+					"migration": {
+						"instruction": "Treat markdownMax as a content-character budget including headings, complete quotations and missing inputs. If the previous value represented a physical storage ceiling, also set serializedMarkdownMax to that ceiling. Do not truncate evidence to fit. Existing persisted evidence documents and digests remain valid.",
+						"manual": true
+					}
+				},
+				{
+					"kind": "fixed",
+					"summary": "Allow source-only recovery sections beyond twelve physical blocks while retaining format-wide authored limits and evidence validation",
+					"symbols": [
+						"AssetEvidencePlanSchema",
+						"editPartnershipAsset"
+					]
+				}
+			],
+			"date": "2026-11-02",
+			"version": "0.10.0"
+		},
+		{
+			"changes": [
+				{
 					"kind": "fixed",
 					"summary": "Allow exact-source recovery to expand rejected factual blocks without discarding verified content; retain authored composition and rendered word limits",
 					"symbols": [

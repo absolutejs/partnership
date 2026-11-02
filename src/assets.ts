@@ -12,7 +12,8 @@ const ESTIMATED_CHARACTERS_PER_TOKEN = 2;
  * is an output ceiling, not a target length or permission to invent content. */
 const assetOutputTokens = (bounds: AssetBounds) => {
   if (!Number.isSafeInteger(bounds.markdownMax) || bounds.markdownMax <= 0 ||
-      !Number.isSafeInteger(bounds.titleMax) || bounds.titleMax <= 0)
+      !Number.isSafeInteger(bounds.titleMax) || bounds.titleMax <= 0 ||
+      (bounds.serializedMarkdownMax !== undefined && (!Number.isSafeInteger(bounds.serializedMarkdownMax) || bounds.serializedMarkdownMax <= 0)))
     throw new Error("Asset output bounds must be positive safe integers");
   return Math.max(MIN_ASSET_OUTPUT_TOKENS,
     Math.ceil((bounds.markdownMax + bounds.titleMax) / ESTIMATED_CHARACTERS_PER_TOKEN) + ASSET_JSON_OVERHEAD_TOKENS);
@@ -145,9 +146,13 @@ export const parsePartnershipAssetType = (
 ): PartnershipAssetType | null =>
   value in PARTNERSHIP_ASSET_CATALOG ? (value as PartnershipAssetType) : null;
 
-/** Length bounds for the asset, supplied by the host to match its UI/storage. */
+/** Editorial bounds exclude server-generated citation metadata. Hosts with a
+ * serialized storage ceiling must set serializedMarkdownMax separately. */
 export type AssetBounds = {
+  /** Maximum content characters: headings, complete quotations, prose and missing inputs. */
   markdownMax: number;
+  /** Optional hard ceiling on serialized markdown including all provenance. */
+  serializedMarkdownMax?: number;
   markdownMin: number;
   titleMax: number;
   titleMin: number;
@@ -289,7 +294,7 @@ const constructAsset = async (input: AssetInput | AssetEditInput, ctx: Partnersh
     feature: "currentMarkdown" in input ? "partnershipAssetEdit" : "partnershipAssets",
     maxTokens: repairDocument ? Math.min(assetOutputTokens(input.bounds), Math.max(MIN_ASSET_OUTPUT_TOKENS, format.maxWords * 6 + ASSET_JSON_OVERHEAD_TOKENS)) : assetOutputTokens(input.bounds),
     messages: [{ role: "user", content: JSON.stringify({
-      compositionBudget: { maxSections: format.maxSections, maxBlocksPerSection: blocksPerSection, maxWords: format.maxWords, targetWords: Math.floor(format.maxWords * 0.8) },
+      compositionBudget: { maxSections: format.maxSections, maxBlocksPerSection: blocksPerSection, maxWords: format.maxWords, maxContentCharacters: input.bounds.markdownMax, targetWords: Math.floor(format.maxWords * 0.8) },
       assetType: input.assetType, structureGuidance: entry.guidance, format: ASSET_FORMATS[input.assetType],
       sources: promptSources, hypotheticalAllowed, current: "currentMarkdown" in input ? { markdown: input.currentMarkdown, instructions: input.instructions, blocks: repairDocument ? repairBlocks.map((item,index) => ({ index, heading: item.heading, block: item.block, sourceOnly: sourceOnlyIndexes.has(index) })) : undefined } : undefined,
     }) }],
@@ -322,7 +327,13 @@ Use proposal blocks only for genuinely proposed actions, without factual presupp
       })));
       const words = costs.reduce((sum, block) => sum + block.words, 0);
       if (words > format.maxWords) throw new Error(`Document has ${words} words; the ${input.assetType} word limit is ${format.maxWords}. Remove at least ${words - format.maxWords} words by selecting fewer complete source records and rewriting authored blocks concisely without dropping necessary qualifications. Rendered block costs: ${JSON.stringify(costs)}. Source IDs expand to their full quotations; counting only the IDs is incorrect.`);
-      if (rendered.markdown.length > input.bounds.markdownMax) throw new Error("Source-backed asset exceeds maximum document size");
+      const records = new Map(evidence.map(record => [record.id, record.text]));
+      const content = [...plan.sections.map(section => [section.heading, ...section.blocks.map(block =>
+        block.kind === "source" ? records.get(block.evidenceId) ?? "" : block.text)].join("\n\n")), ...plan.missingInputs].join("\n\n");
+      if (content.length > input.bounds.markdownMax)
+        throw new Error(`Document content has ${content.length} characters; the content limit is ${input.bounds.markdownMax}. Select fewer complete facts or tighten prose without truncating qualifications. Server-generated source references do not consume this limit.`);
+      if (input.bounds.serializedMarkdownMax !== undefined && rendered.markdown.length > input.bounds.serializedMarkdownMax)
+        throw new Error(`Serialized source-backed document has ${rendered.markdown.length} characters; the host storage limit is ${input.bounds.serializedMarkdownMax}. Keep provenance intact and select fewer complete source records.`);
       return plan;
     },
   });

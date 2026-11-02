@@ -84,7 +84,7 @@ export const AssetEvidencePlanSchema = z.object({
       z.object({ kind: z.literal("question"), text: Text }).strict(),
       z.object({ kind: z.literal("hypothetical"), text: Text }).strict(),
       z.object({ kind: z.literal("statement"), text: Text, evidenceIds: z.array(z.string().min(1)).min(1).max(8) }).strict(),
-    ])).min(1).max(12),
+    ])).min(1).max(256),
   }).strict()).min(1).max(16),
   missingInputs: z.array(Text).max(20),
 }).strict();
