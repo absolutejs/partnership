@@ -17,15 +17,24 @@ A press release must describe a confirmed, announcement-authorized event/partner
 FORMAT headings are permitted headings, not mandatory sections. Do not demand Background or Offer sections if the body already covers the needed facts. A headline is a system writing task, never a required input from the member. A registration link is optional for an announcement with a contact for inquiries, unless it explicitly promises immediate registration.
 For other formats, require the requested usable deliverable rather than a diligence checklist. A guide needs actionable guidance, an email one clear ask, and a sell sheet a clear offer. Required inputs must be factual values or approvals only. Never ask the member to rewrite, compose, restructure or format the document: those are system corrections, reported in documentIssues. A member-provided confirmation is sufficient; do not demand an uploaded written agreement or signatures. Quotes, spokespeople, secondary contacts and extra marketing detail are optional unless the requested document explicitly depends on them. Do not suggest bracketed placeholders or describe a preliminary draft as legally enforceable/unenforceable. Neutral questions can remain in a non-binding negotiation draft. Permitted headings are optional, not a checklist. A clear proposed next action does not require an invented email address, booking link or approved meeting date. For sell sheets, distinguish the reader (partner rep) from the audience (end customer); do not reject a correct end-customer Audience section for missing partner recruitment criteria. Do not require unsupported benefits, compensation or a commercial offer to make a supported introductory sales aid sound more persuasive. Approval scope matters: a proposed sales sheet or introductory draft is not a public announcement, endorsement, signed agreement or authorization to send it. Do not require a prospect or partner to approve being named merely to prepare such a draft. Require external approval only when the document asserts an agreed arrangement, authorized quotation, endorsement or public announcement that depends on it. A name appearing only in source provenance does not make that party a named participant in the document body. Optional enhancements do not block an otherwise useful document. Required inputs and correctable content errors DO block readiness.
 Revision instructions define the requested editorial scope but are not evidence for business facts. If the member explicitly omits optional commercial details from an introductory draft, do not request those details again merely to broaden its scope. This never permits unsupported assertions or omission of genuinely essential announcement authorizations or legal terms. Put nonblocking clarity/style improvements only in suggestions, not documentIssues or requiredInputs.
+When returning a content review, classify every finding explicitly. Use factual for unsupported assertions, context for misleading placement or lost qualifications, purpose for an unusable deliverable, missing_content for an essential omission, and style for optional wording, voice, repetition or presentation improvements. A request to paraphrase a faithful relevant source quotation, combine quoted answers, or remove a first-person voice solely for polish is style, not purpose. Style findings become suggestions and never block publication. A source quotation may still have a blocking factual/context/purpose defect; identify that concrete defect rather than its representation. Use none only when there is no issue.
 Issue messages must be short, actionable and written for the member. Do not include internal hashes or evaluator jargon. Never claim independent verification of member-provided facts.`;
 const Message = z.string().trim().min(1).max(500);
 const ReviewSchema = z.object({
   blocks: z.array(z.object({ index: z.number().int().min(0), issue: Message.nullable().describe("Null when the block is correct. Otherwise one actionable content defect only. Never put praise, a successful check, or a repeated missing-input question here.") }).strict()),
   documentIssues: z.array(Message).max(10).describe("Blocking writing defects only. Optional improvements belong in suggestions."),
-  suggestions: z.array(Message).max(10).optional().describe("Nonblocking clarity or style suggestions; these do not prevent readiness."),
+  suggestions: z.array(Message).optional().describe("Nonblocking clarity or style suggestions; these do not prevent readiness."),
   requiredInputs: z.array(Message.describe("Only a missing factual value or approval the member must supply; never a writing task, bracketed placeholder or optional enhancement.")).max(10),
 }).strict();
 export type AssetContentReview = z.infer<typeof ReviewSchema>;
+// The provider classifies findings; the public review shape remains stable.
+// Keeping severity structured prevents optional polish from becoming a retry
+// requirement that conflicts with exact-source factual recovery.
+const FindingKind = z.enum(["factual", "context", "purpose", "missing_content", "style"]);
+const ReviewResponseSchema = ReviewSchema.omit({ blocks: true, documentIssues: true }).extend({
+  blocks: z.array(z.object({ index: z.number().int().min(0), kind: z.enum(["none", ...FindingKind.options]), issue: Message.nullable() }).strict()),
+  documentFindings: z.array(z.object({ kind: FindingKind, issue: Message }).strict()).max(10),
+}).strict();
 export const reviewAssetContent = async (input: {
   assetType: AssetFormatType;
   instructions?: string;
@@ -45,18 +54,27 @@ export const reviewAssetContent = async (input: {
   }))).map((block,index)=>({index,...block}));
   const { object } = await ctx.generateObject({
     feature: "assetContentReview", model: ctx.model ?? "claude-sonnet-4-6", maxTokens: 4000,
-    schema: z.toJSONSchema(ReviewSchema), systemPrompt: ASSET_CONTENT_POLICY,
+    schema: z.toJSONSchema(ReviewResponseSchema), systemPrompt: ASSET_CONTENT_POLICY,
     messages: [{role:"user",content:JSON.stringify({assetType:input.assetType,revisionInstructions:input.instructions,format:{purpose:"purpose" in format ? format.purpose : undefined,mode:ASSET_FORMATS[input.assetType].mode,permittedHeadings:ASSET_FORMATS[input.assetType].headings},suppliedFacts:input.sources.filter(source=>source.kind === "operator" && source.content.length <= 6000).map(source=>({label:source.label,content:source.content})),blocks,document:presentAssetEvidenceDocument(input.sources,input.markdown,input.document,{assetType:input.assetType}).markdown})}],
     toolName:"review_asset_content",toolDescription:"Review document purpose, section relevance and required inputs before readiness.",
     validate: raw => {
-      const parsed=ReviewSchema.parse(raw);
+      const parsed=ReviewResponseSchema.parse(raw);
       if(parsed.blocks.length!==blocks.length || new Set(parsed.blocks.map(block=>block.index)).size!==blocks.length || parsed.blocks.some(block=>block.index>=blocks.length))throw new Error("Content review must cover every block exactly once");
-      return {
-        ...parsed,
-        blocks: parsed.blocks.map(check => ASSET_FORMATS[input.assetType].mode === "legal" && blocks[check.index]?.kind === "proposal"
-          ? { ...check, issue: "This proposed legal term was not supplied as a source. Confirm the intended term or replace it with a question." }
-          : check),
-      };
+      if (parsed.blocks.some(check => (check.issue === null) !== (check.kind === "none")))
+        throw new Error("Use none only for a block without a finding; classify every reported defect");
+      return ReviewSchema.parse({
+        blocks: parsed.blocks.map(check => ({ index: check.index, issue:
+          format.mode === "legal" && blocks[check.index]?.kind === "proposal"
+            ? "This proposed legal term was not supplied as a source. Confirm the intended term or replace it with a question."
+            : check.kind === "style" ? null : check.issue,
+        })),
+        documentIssues: parsed.documentFindings.filter(finding => finding.kind !== "style").map(finding => finding.issue),
+        requiredInputs: parsed.requiredInputs,
+        suggestions: [...new Set([...(parsed.suggestions ?? []),
+          ...parsed.blocks.flatMap(check => check.kind === "style" && check.issue ? [check.issue] : []),
+          ...parsed.documentFindings.filter(finding => finding.kind === "style").map(finding => finding.issue),
+        ])],
+      });
     },
   });
   return object;

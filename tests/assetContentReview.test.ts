@@ -14,9 +14,9 @@ test('reviews source-backed blocks in their section context and gates required i
   expect(data).not.toHaveProperty('evidence');
   expect(data.blocks[0]).toMatchObject({heading:'Results',text:'Target is 137 new customers.'});
   expect(req.systemPrompt).toContain('Results/Progress must not present goals');
-  expect(()=>req.validate({blocks:[],documentIssues:[],requiredInputs:[]})).toThrow('every block');
-  expect(()=>req.validate({blocks:[{index:1,issue:null}],documentIssues:[],requiredInputs:[]})).toThrow('every block');
-  return {object:req.validate({blocks:[{index:0,issue:'Move the customer target to Objectives.'}],documentIssues:[],requiredInputs:['Provide the review period and actual partnership results.']})};
+  expect(()=>req.validate({blocks:[],documentFindings:[],requiredInputs:[]})).toThrow('every block');
+  expect(()=>req.validate({blocks:[{index:1,kind:"none",issue:null}],documentFindings:[],requiredInputs:[]})).toThrow('every block');
+  return {object:req.validate({blocks:[{index:0,kind:'context',issue:'Move the customer target to Objectives.'}],documentFindings:[],requiredInputs:['Provide the review period and actual partnership results.']})};
  }});
  expect(assetContentIssues(review)).toEqual(['Move the customer target to Objectives.','Provide the review period and actual partnership results.']);
 });
@@ -39,13 +39,13 @@ test('unselected intake history is not sent to the paid reviewer',async()=>{
  await reviewAssetContent({...input,sources:largeSources,document:doc.evidenceDocument,markdown:doc.markdown},{generateObject:async req=>{
   expect(req.messages[0]!.content).not.toContain('UNSELECTED_PRIVATE_CONTEXT');
   expect(req.messages[0]!.content.length).toBeLessThan(5000);
-  return {object:req.validate({blocks:[{index:0,issue:null}],documentIssues:[],requiredInputs:[]})};
+  return {object:req.validate({blocks:[{index:0,kind:"none",issue:null}],documentFindings:[],requiredInputs:[]})};
  }});
 });
 
 test('legacy legal proposals remain blocked even if the reviewer approves them',async()=>{
  const doc=renderAssetEvidencePlan([],{sections:[{heading:'Termination',blocks:[{kind:'proposal',text:'Either party may terminate on 14 days notice.'}]}],missingInputs:[]});
- const result=await reviewAssetContent({assetType:'term_sheet',sources:[],document:doc.evidenceDocument,markdown:doc.markdown},{generateObject:async req=>({object:req.validate({blocks:[{index:0,issue:null}],documentIssues:[],requiredInputs:[]})})});
+ const result=await reviewAssetContent({assetType:'term_sheet',sources:[],document:doc.evidenceDocument,markdown:doc.markdown},{generateObject:async req=>({object:req.validate({blocks:[{index:0,kind:"none",issue:null}],documentFindings:[],requiredInputs:[]})})});
  expect(assetContentIssues(result)[0]).toContain('was not supplied as a source');
 });
 test('announcement paragraphs preserve cited evidence and readable prose without implying verification',()=>{
@@ -66,7 +66,7 @@ test('sell-sheet review receives the same enablement purpose as composition',asy
   expect(payload.format.purpose).toContain('sales-enablement');
   expect(payload.format.purpose).toContain('not a pitch to recruit');
   expect(req.systemPrompt).toContain('Never request their removal merely to sound confident');
-  return {object:req.validate({blocks:[{index:0,issue:null}],documentIssues:[],requiredInputs:[]})};
+  return {object:req.validate({blocks:[{index:0,kind:"none",issue:null}],documentFindings:[],requiredInputs:[]})};
  }});
 });
 
@@ -74,7 +74,7 @@ test('review receives revision scope and separates optional improvements from bl
  const instructions='Commercial terms are intentionally omitted from this introductory draft.';
  const result=await reviewAssetContent({...input,instructions},{generateObject:async req=>{
  expect(JSON.parse(req.messages[0]!.content).revisionInstructions).toBe(instructions);
- return {object:req.validate({blocks:[{index:0,issue:null}],documentIssues:[],requiredInputs:[],suggestions:['A shorter heading could improve clarity.']})};
+ return {object:req.validate({blocks:[{index:0,kind:"none",issue:null}],documentFindings:[],requiredInputs:[],suggestions:['A shorter heading could improve clarity.']})};
  }});
  expect(assetContentIssues(result)).toEqual([]);
  expect(result.suggestions).toHaveLength(1);
@@ -89,6 +89,20 @@ test('source-block review sees the exported phrasing and retains the original ev
  expect(payload.blocks[0].text).toBe('Offer: workshops.');
  expect(payload.blocks[0].supportingEvidence[0].text).toBe('We sell workshops.');
  expect(payload.document).toContain('Offer: workshops');
- return {object:req.validate({blocks:[{index:0,issue:null}],documentIssues:[],requiredInputs:[]})};
+ return {object:req.validate({blocks:[{index:0,kind:"none",issue:null}],documentFindings:[],requiredInputs:[]})};
  }});
+});
+
+
+test('quotation polish is a suggestion while real context and factual defects still block',async()=>{
+ const result=await reviewAssetContent(input,{generateObject:async req=>({object:req.validate({blocks:[{index:0,kind:'style',issue:'Combine the quoted answers into third-person prose.'}],documentFindings:[{kind:'style',issue:'Use a more consistent voice.'},{kind:'context',issue:'Do not present a target as an achieved result.'}],requiredInputs:[]})})});
+ expect(result.blocks[0]?.issue).toBeNull();
+ expect(result.suggestions).toContain('Combine the quoted answers into third-person prose.');
+ expect(assetContentIssues(result)).toEqual(['Do not present a target as an achieved result.']);
+ const factual=await reviewAssetContent(input,{generateObject:async req=>({object:req.validate({blocks:[{index:0,kind:'factual',issue:'The claimed achievement is not established.'}],documentFindings:[],requiredInputs:[]})})});
+ expect(assetContentIssues(factual)).toEqual(['The claimed achievement is not established.']);
+});
+
+test('a reported defect cannot be classified as none',async()=>{
+ await expect(reviewAssetContent(input,{generateObject:async req=>({object:req.validate({blocks:[{index:0,kind:'none',issue:'Unclassified problem.'}],documentFindings:[],requiredInputs:[]})})})).rejects.toThrow('classify every reported defect');
 });
