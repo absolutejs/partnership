@@ -6,6 +6,20 @@
 			"changes": [
 				{
 					"kind": "fixed",
+					"summary": "Treat asset format size targets as composition guidance; preserve complete source-backed drafts and revisions beyond editorial word, section and total-block targets while enforcing structural and host storage constraints.",
+					"symbols": [
+						"draftPartnershipAsset",
+						"editPartnershipAsset"
+					]
+				}
+			],
+			"date": "2026-11-16",
+			"version": "0.10.2"
+		},
+		{
+			"changes": [
+				{
+					"kind": "fixed",
 					"summary": "Classify review findings so optional quotation and voice polish cannot block exact-source factual recovery; retain factual, context, purpose and missing-content gates",
 					"symbols": [
 						"reviewAssetContent",
@@ -21,16 +35,16 @@
 			"changes": [
 				{
 					"kind": "breaking",
+					"migration": {
+						"instruction": "Treat markdownMax as a content-character budget including headings, complete quotations and missing inputs. If the previous value represented a physical storage ceiling, also set serializedMarkdownMax to that ceiling. Do not truncate evidence to fit. Existing persisted evidence documents and digests remain valid.",
+						"manual": true
+					},
 					"summary": "Count markdownMax against document content rather than generated provenance; use serializedMarkdownMax when the host needs a hard storage ceiling",
 					"symbols": [
 						"AssetBounds",
 						"draftPartnershipAsset",
 						"editPartnershipAsset"
-					],
-					"migration": {
-						"instruction": "Treat markdownMax as a content-character budget including headings, complete quotations and missing inputs. If the previous value represented a physical storage ceiling, also set serializedMarkdownMax to that ceiling. Do not truncate evidence to fit. Existing persisted evidence documents and digests remain valid.",
-						"manual": true
-					}
+					]
 				},
 				{
 					"kind": "fixed",

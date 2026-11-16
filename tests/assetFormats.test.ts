@@ -2,7 +2,7 @@ import { z } from "zod";
 import { expect, test } from "bun:test";
 import { ASSET_FORMATS } from "../src/assetFormats";
 import { PARTNERSHIP_ASSET_TYPES, draftPartnershipAsset, editPartnershipAsset } from "../src/assets";
-import { presentAssetEvidenceDocument } from "../src/assetEvidence";
+import { ASSET_PLAN_LIMITS, presentAssetEvidenceDocument } from "../src/assetEvidence";
 const sources=[{id:'intake',label:'Intake',kind:'intake',content:'We sell workshops. We sold 41 tickets.'}];
 for(const assetType of PARTNERSHIP_ASSET_TYPES){
  test(`${assetType} receives its own structure and preserves cited facts`,async()=>{
@@ -15,7 +15,9 @@ for(const assetType of PARTNERSHIP_ASSET_TYPES){
    const deduped=req.validate({sections:[{heading:format.headings[0],blocks:[block]},{heading:format.headings[0],blocks:[block]}],missingInputs:[]});
    expect(deduped.sections).toHaveLength(1);
    expect(deduped.sections[0].blocks).toHaveLength(1);
-   const perSection=format.maxBlocks;
+   const perSection=ASSET_PLAN_LIMITS.blocksPerSection;
+   expect(payload.compositionBudget.targetTotalBlocks).toBe(format.maxBlocks);
+   expect(payload.compositionBudget.targetSections).toBe(format.maxSections);
    expect(payload.compositionBudget.maxBlocksPerSection).toBe(perSection);
    expect(JSON.stringify(req.schema)).toContain('\"maxItems\":'+perSection);
    expect(()=>req.validate({sections:[{heading:format.headings[0],blocks:Array.from({length:perSection+1},()=>({kind:'proposal',text:'Consider a discovery conversation.'}))}],missingInputs:[]})).toThrow();
@@ -26,8 +28,9 @@ for(const assetType of PARTNERSHIP_ASSET_TYPES){
   expect(display.sources[0]!.excerpts).toEqual(['We sell workshops.']);
  });
 }
-test('short formats reject long content rather than silently truncating it',async()=>{
- await expect(draftPartnershipAsset({assetType:'outreach_email',bounds:{markdownMin:1,markdownMax:50000,titleMin:1,titleMax:100},sources:[{id:'long',label:'Intake',content:'Words '.repeat(250)+'.'}],match:{},profile:{}},{generateObject:async req=>({object:req.validate({sections:[{heading:'Opening',blocks:[{kind:'source',evidenceId:'e1',use:'background'}]}],missingInputs:[]})})})).rejects.toThrow('word limit');
+test('editorial word targets preserve complete source content without truncating it',async()=>{
+ const result = await draftPartnershipAsset({assetType:'outreach_email',bounds:{markdownMin:1,markdownMax:50000,titleMin:1,titleMax:100},sources:[{id:'long',label:'Intake',content:'Words '.repeat(250)+'.'}],match:{},profile:{}},{generateObject:async req=>({object:req.validate({sections:[{heading:'Opening',blocks:[{kind:'source',evidenceId:'e1',use:'background'}]}],missingInputs:[]})})});
+ expect(result.evidenceDocument.citations[0]?.text).toBe('Words '.repeat(250)+'.');
 });
 
 test('legal generation delegates draft status to the renderer',()=>{
@@ -52,14 +55,14 @@ test('generation rejects semantic placement errors before rendering exact source
  }});
 });
 
-test('composition exposes expanded quotation costs and actionable repair feedback', async () => {
+test('composition exposes expanded quotation costs without rejecting complete facts over an editorial target', async () => {
  await draftPartnershipAsset({assetType:'sell_sheet',bounds:{markdownMin:1,markdownMax:50000,titleMin:1,titleMax:100},sources:[{id:'facts',label:'Intake',content:'We sell workshops. '+ 'Detail '.repeat(310)+'.'}],match:{},profile:{}},{generateObject:async req=>{
   const payload=JSON.parse(req.messages[0]!.content);
   const records=payload.sources[0].records;
   expect(records[0].words).toBe(3);
   expect(records[1].words).toBeGreaterThan(300);
   expect(payload.compositionBudget.targetWords).toBeLessThan(300);
-  expect(()=>req.validate({sections:[{heading:'Offer',blocks:[{kind:'source',evidenceId:records[1].reference,use:'background'}]}],missingInputs:[]})).toThrow('Rendered block costs:');
+  expect(req.validate({sections:[{heading:'Offer',blocks:[{kind:'source',evidenceId:records[1].reference,use:'background'}]}],missingInputs:[]}).sections[0]?.blocks).toHaveLength(1);
   return {object:req.validate({sections:[{heading:'Offer',blocks:[{kind:'source',evidenceId:records[0].reference,use:'background'}]}],missingInputs:[]})};
  }});
 });
@@ -152,7 +155,8 @@ test('source fallback expands rejected blocks without discarding verified conten
  const expanded=await edit(full);
  expect(expanded.evidenceDocument.plan.sections.flatMap(section=>section.blocks)).toHaveLength(13);
  expect(expanded.evidenceDocument.plan.sections.slice(1)).toEqual(full.evidenceDocument.plan.sections.slice(1));
- await expect(editPartnershipAsset({...input,currentMarkdown:full.markdown,currentTitle:full.title,currentEvidenceDocument:full.evidenceDocument,instructions:'Add prose.'},{generateObject:async req=>({object:req.validate(patch)})})).rejects.toThrow('section or block limit');
+ const expandedWithoutSpecialCase = await editPartnershipAsset({...input,currentMarkdown:full.markdown,currentTitle:full.title,currentEvidenceDocument:full.evidenceDocument,instructions:'Add prose.'},{generateObject:async req=>({object:req.validate(patch)})});
+ expect(expandedWithoutSpecialCase.evidenceDocument.plan.sections.flatMap(section=>section.blocks)).toHaveLength(13);
 });
 
 
@@ -162,7 +166,7 @@ test('bounded prose repair uses remaining document words instead of the initial 
  const text="On exclusivity: Lantern Harbor does not grant exclusivity. Lantern Harbor's intended direction is to build a repeatable cohost network with regional partners over the next twelve months.";
  const result=await editPartnershipAsset({...input,currentMarkdown:original.markdown,currentTitle:original.title,currentEvidenceDocument:original.evidenceDocument,instructions:'Correct the wording.'},{generateObject:async req=>{
  const patch=(value:string)=>({replacements:[{index:0,blocks:[{kind:'statement',text:value,evidenceIds:['e1']}]}],additionalSections:[],missingInputs:[]});
- expect(()=>req.validate(patch(Array(300).fill('one').join(' ')))).toThrow('word limit is 300');
+ expect(req.validate(patch(Array(300).fill('one').join(' '))).sections[0]?.blocks[0]).toMatchObject({text:Array(300).fill('one').join(' ')});
  return {object:req.validate(patch(text))};
  }});
  expect(result.evidenceDocument.plan.sections[0]?.blocks[0]).toMatchObject({kind:'statement',text});
@@ -195,4 +199,27 @@ test('an eight-thousand-character FAQ allowance is not exhausted by generated re
  const result=await draftPartnershipAsset({assetType:'partnership_faq',bounds:{markdownMin:1,markdownMax:8000,titleMin:1,titleMax:100},sources:[{id:'source',label:'Recorded partnership intake and business background with source attribution',content:text}],profile:{},match:{}},{generateObject:async req=>({object:req.validate({sections:headings.map(heading=>({heading,blocks:Array.from({length:4},()=>({kind:'statement',text,evidenceIds:['e1']}))})),missingInputs:[]})})});
  expect(result.markdown.length).toBeGreaterThan(8000);
  expect(result.evidenceDocument.plan.sections.flatMap(section=>section.blocks)).toHaveLength(24);
+});
+
+test('a complete deal memo may exceed 24 total blocks and 700 words without losing content', async () => {
+ const text = Array(30).fill('workshop').join(' ') + '.';
+ const result = await draftPartnershipAsset({assetType:'deal_memo',bounds:{markdownMin:1,markdownMax:8000,titleMin:1,titleMax:100},sources:[{id:'intake',label:'Intake',content:text}],profile:{},match:{}},{generateObject:async req=>{
+  const plan={sections:['Recommendation','Offer','Opportunity','Next steps'].map(heading=>({heading,blocks:Array.from({length:7},()=>({kind:'statement',text,evidenceIds:['e1']}))})),missingInputs:[]};
+  const contract=z.fromJSONSchema(req.schema).parse(plan);
+  return {object:req.validate(contract)};
+ }});
+ expect(result.evidenceDocument.plan.sections.flatMap(section=>section.blocks)).toHaveLength(28);
+ expect(result.evidenceDocument.plan.sections.flatMap(section=>section.blocks).every(block=>block.kind==='statement'&&block.text===text)).toBe(true);
+ expect(result.evidenceDocument.citations[0]?.text).toBe(text);
+});
+
+test('section targets are guidance while shared structural and host storage limits still hold', async () => {
+ await draftPartnershipAsset({assetType:'deal_memo',bounds:{markdownMin:1,markdownMax:8000,titleMin:1,titleMax:100},sources,profile:{},match:{}},{generateObject:async req=>{
+  const section={heading:'Offer',blocks:[{kind:'statement',text:'We sell workshops.',evidenceIds:['e1']}]};
+  const plan={sections:Array.from({length:9},()=>section),missingInputs:[]};
+  expect(z.fromJSONSchema(req.schema).parse(plan)).toBeDefined();
+  expect(()=>req.validate({...plan,sections:Array.from({length:ASSET_PLAN_LIMITS.sections+1},()=>section)})).toThrow();
+  expect(()=>req.validate({...plan,sections:[{...section,blocks:[{kind:'statement',text:'A factual assertion.',evidenceIds:['missing']}]}]})).toThrow('Unknown statement source');
+  return {object:req.validate(plan)};
+ }});
 });

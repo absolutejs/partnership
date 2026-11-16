@@ -1,3 +1,4 @@
+// Legacy maxWords/maxSections/maxBlocks fields are editorial composition targets, not validity limits.
 /** Per-format composition limits. These constrain the model, never trim output. */
 export const ASSET_FORMATS = {
   one_pager: { maxWords: 300, maxSections: 5, maxBlocks: 12, mode: "sheet", headings: ["Overview", "Offer", "Audience", "Proof and track record", "Next steps"] },

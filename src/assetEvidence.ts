@@ -75,6 +75,8 @@ export const buildAssetEvidence = (sources: readonly AssetEvidenceSource[]) => {
 
 export const ASSET_EVIDENCE_HEADINGS = ["Overview", "Opportunity", "Audience", "Offer", "Roles and responsibilities", "Positioning", "Talking points", "Discovery questions", "Proof and track record", "Commercial terms", "Distribution", "Timeline", "Success measures", "Risks and open decisions", "Next steps", "Contact", "Recommendation", "Baseline", "Decision", "Benefits", "Objection handling", "Objectives", "Progress", "Results", "Opening", "Resources", "Support", "Scope", "Investment", "Expected return", "Deliverables", "Background", "Lessons", "Headline", "Announcement", "About", "Parties", "Purpose", "Confidentiality", "Exclusivity", "Non-binding status", "Signatures", "Term", "Intellectual property", "Termination"] as const;
 const Text = z.string().trim().min(1).max(1200).refine(value => !/[\r\n<>]/u.test(value), "Use plain single-line text");
+// Shared structural envelope, independent of editorial format targets.
+export const ASSET_PLAN_LIMITS = { sections: 16, blocksPerSection: 256 } as const;
 export const AssetEvidencePlanSchema = z.object({
   sections: z.array(z.object({
     heading: z.enum(ASSET_EVIDENCE_HEADINGS),
@@ -84,8 +86,8 @@ export const AssetEvidencePlanSchema = z.object({
       z.object({ kind: z.literal("question"), text: Text }).strict(),
       z.object({ kind: z.literal("hypothetical"), text: Text }).strict(),
       z.object({ kind: z.literal("statement"), text: Text, evidenceIds: z.array(z.string().min(1)).min(1).max(8) }).strict(),
-    ])).min(1).max(256),
-  }).strict()).min(1).max(16),
+    ])).min(1).max(ASSET_PLAN_LIMITS.blocksPerSection),
+  }).strict()).min(1).max(ASSET_PLAN_LIMITS.sections),
   missingInputs: z.array(Text).max(20),
 }).strict();
 export type AssetEvidencePlan = z.infer<typeof AssetEvidencePlanSchema>;
