@@ -6,6 +6,19 @@
 			"changes": [
 				{
 					"kind": "added",
+					"summary": "Summarize match decision rates and rejection reasons with separate skipped and missing feedback counts",
+					"symbols": [
+						"summarizeMatchQuality"
+					]
+				}
+			],
+			"date": "2026-11-17",
+			"version": "0.12.0"
+		},
+		{
+			"changes": [
+				{
+					"kind": "added",
 					"summary": "Gate partner recommendations on cited identity, audience, geography and partner-type evidence; provide reusable rejection feedback schema and competitor visibility policy",
 					"symbols": [
 						"isPartnerRecommendation"

@@ -146,5 +146,5 @@ export { RevenueResearchCoverageSchema, revenueResearchCoverage, partnerRevenueR
 
 export { CompanyProfileObservationSchema, type CompanyProfileObservation } from "./revenuePipeline";
 
-export { MATCH_FEEDBACK_OPTIONS, MatchFeedbackSchema, isPartnerRecommendation, type MatchFeedback } from "./matchFeedback";
+export { summarizeMatchQuality, type MatchDecisionBin, MATCH_FEEDBACK_OPTIONS, MatchFeedbackSchema, isPartnerRecommendation, type MatchFeedback } from "./matchFeedback";
 export { assessPartnerEligibility, partnerEligibilityDecision, type PartnerEligibilityInput, type PartnerEligibilityAssessment } from "./partnerEligibility";

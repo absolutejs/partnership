@@ -21,3 +21,42 @@ export type MatchFeedback = z.infer<typeof MatchFeedbackSchema>;
 /** Unknown legacy classifications remain visible; a known competitor never is a partner recommendation. */
 export const isPartnerRecommendation = (relationshipType?: string | null) =>
   relationshipType !== "competitor";
+
+export type MatchDecisionBin = {
+  decision: "interested" | "passed";
+  reason?: string | null;
+  count: number;
+};
+
+/** Aggregate current decisions; never treat absent feedback as a rejection reason. */
+export const summarizeMatchQuality = (bins: readonly MatchDecisionBin[]) => {
+  let saved = 0;
+  let passed = 0;
+  let skipped = 0;
+  let missing = 0;
+  const counts = new Map<string, number>();
+  for (const bin of bins) {
+    if (!Number.isSafeInteger(bin.count) || bin.count < 0) throw new RangeError("Decision counts must be nonnegative safe integers");
+    if (bin.decision === "interested") {
+      saved += bin.count;
+      continue;
+    }
+    passed += bin.count;
+    if (bin.reason === "skipped") skipped += bin.count;
+    else if (MATCH_FEEDBACK_OPTIONS.some(option => option.value === bin.reason)) {
+      counts.set(bin.reason!, (counts.get(bin.reason!) ?? 0) + bin.count);
+    } else missing += bin.count;
+  }
+  const decisions = saved + passed;
+  const withFeedback = passed - skipped - missing;
+  const percent = (numerator: number, denominator: number) => denominator ? Math.round(numerator / denominator * 1000) / 10 : null;
+  return {
+    decisions, saved, passed, skipped, missing, withFeedback,
+    saveRate: percent(saved, decisions), passRate: percent(passed, decisions),
+    feedbackCoverage: percent(withFeedback, passed),
+    reasons: MATCH_FEEDBACK_OPTIONS.map(option => ({
+      ...option, count: counts.get(option.value) ?? 0,
+      percentOfFeedback: percent(counts.get(option.value) ?? 0, withFeedback),
+    })).sort((left, right) => right.count - left.count),
+  };
+};
