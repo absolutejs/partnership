@@ -138,3 +138,16 @@ Run `reviewAssetContent({ assetType, sources, document, markdown }, ctx)` before
 For `statement` blocks, independently check **every assertion** against the referenced original source excerpts. onSpark performs a separate entailment pass and the whole-document review before publication. Reject changed uncertainty, targets presented as achieved outcomes, invented agreement, and any unsupported detail; valid source IDs alone must never pass that gate. The shared document review includes statement excerpts for the same entailment check. It sends selected evidence only, not unrelated intake history. This is semantic review, not a guarantee against all model errors or independently verified source truth.
 
 Legal generation permits only supplied source terms or questions, not invented proposal defaults. Generation also classifies the intended use of sources to reject objectives/baselines under Results, stale correction text, and business background used as operative legal terms. The temporary source-use classification is not added to the immutable evidence format.
+
+### Recommendation eligibility and rejection feedback
+
+`assessPartnerEligibility(input, context)` checks retrieved source excerpts against
+member requirements before a host publishes a recommendation. Persist only an
+`accepted` result. Competitors, adjacent businesses, missing fit evidence and
+citations absent from the supplied sources fail the gate. Provider failures throw;
+do not fall back to the discovery model's unverified rationale.
+
+`@absolutejs/partnership/feedback` exposes `MATCH_FEEDBACK_OPTIONS`,
+`MatchFeedbackSchema`, and `isPartnerRecommendation` for client/server use.
+Persist feedback with the pass decision, scope learning to its member and intake,
+and keep skipping feedback distinct from selecting a reason. Other requires text.

@@ -145,3 +145,6 @@ export { collectFinancialObservations, FinancialObservationSchema, uniqueFinanci
 export { RevenueResearchCoverageSchema, revenueResearchCoverage, partnerRevenueResearchQueries, type RevenueResearchCoverage } from "./revenueResearch";
 
 export { CompanyProfileObservationSchema, type CompanyProfileObservation } from "./revenuePipeline";
+
+export { MATCH_FEEDBACK_OPTIONS, MatchFeedbackSchema, isPartnerRecommendation, type MatchFeedback } from "./matchFeedback";
+export { assessPartnerEligibility, partnerEligibilityDecision, type PartnerEligibilityInput, type PartnerEligibilityAssessment } from "./partnerEligibility";
