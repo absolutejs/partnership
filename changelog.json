@@ -5,6 +5,30 @@
 		{
 			"changes": [
 				{
+					"kind": "fixed",
+					"summary": "Regenerate revenue schema declarations with canonical enum member ordering; accepted values and runtime behavior are unchanged",
+					"symbols": [
+						"PartnerRevenuePipelineInputSchema",
+						"PartnerRevenuePipelineSchema",
+						"partnerRevenuePipelineSchema",
+						"RevenueResearchCoverageSchema"
+					]
+				},
+				{
+					"kind": "fixed",
+					"summary": "Repair research evidence bindings and independently audit atomic facts and proposals while retaining rejected statements and original diagnostics",
+					"symbols": [
+						"generateMeetingPrep",
+						"verifyPartner"
+					]
+				}
+			],
+			"date": "2026-11-30",
+			"version": "0.12.1"
+		},
+		{
+			"changes": [
+				{
 					"kind": "added",
 					"summary": "Summarize match decision rates and rejection reasons with separate skipped and missing feedback counts",
 					"symbols": [

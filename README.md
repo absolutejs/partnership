@@ -151,3 +151,27 @@ do not fall back to the discovery model's unverified rationale.
 `MatchFeedbackSchema`, and `isPartnerRecommendation` for client/server use.
 Persist feedback with the pass decision, scope learning to its member and intake,
 and keep skipping feedback distinct from selecting a reason. Other requires text.
+
+### Research review repair and diagnostics
+
+Meeting prep, partner verification and competitor analysis share a source-bound
+review. A missing quote/source binding is distinct from a model rejecting a claim:
+`fieldEvidence` retains `reviewVerdict`, `bindingFailure`, and the original review.
+When needed, one repair call separates problematic fields into atomic statements,
+and a separate review verifies those statements against the original sources and
+supplied input. Suggested actions receive this independent audit too; calling an
+assertion a proposal does not establish competitive uniqueness or a guarantee.
+
+A reviewed subset can replace a mixed field without discarding useful facts or
+next steps. `originalClaim`, `parts`, and `repairStatus` retain the audit trail,
+including rejected statements. `parts` contains the individual bindings when a
+replacement combines sources or facts and proposals; a field-level verdict is a
+summary, not a binding for all its parts. Corporate affiliations remain stricter:
+all parts must be source-supported. Repair failure preserves already verified
+fields and marks unresolved fields partial rather than accepting unverified text.
+
+The sequence uses at most three calls (initial review, repair, independent audit),
+all through the host's injected `generateObject` and existing billing/budget gates.
+There is no additional search or automatic budget increase. Exact quote membership
+is checked in code; semantic entailment still depends on the independent reviewer
+and is not a guarantee that model judgment is infallible.
