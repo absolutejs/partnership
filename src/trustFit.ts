@@ -5,7 +5,7 @@ const DEFAULT_MODEL = "claude-haiku-4-5-20251001";
 const TRUST_FIT_MAX_TOKENS = 900;
 const REASON_MAX = 600;
 
-const Dim = z.number().min(0).max(1);
+const Dim = z.number().min(0).max(1).nullable();
 // Plain strings (no max/transform) so the schema round-trips to JSON Schema; the
 // reasons are truncated when mapping the result instead of rejected.
 const TrustFitSchema = z.object({
@@ -13,12 +13,15 @@ const TrustFitSchema = z.object({
   capability: Dim,
   credibility: Dim,
   mutualValue: Dim,
+  yourFit: Dim.optional(),
+  theirReceptiveness: Dim.optional(),
   whyFit: z.string(),
   whyThem: z.string(),
   whyYou: z.string(),
 });
 
-const SYSTEM = `You score a potential business partner on a Trust & Fit rubric for a specific member. When partner.primaryPartyName is supplied, that is the prospective partner being scored. For an individual primary party, associatedCompany is only their affiliation or an organizational constraint; distinguish the individual's interest, capability, and agency from their employer's incentives. For a company primary party, contact is only its representative. Return four 0.0–1.0 scores and THREE separate reasons. Calibrate honestly — spread scores, don't cluster high.
+const SYSTEM = `You score a potential business partner on a Trust & Fit rubric for a specific member. When partner.primaryPartyName is supplied, that is the prospective partner being scored. For an individual primary party, associatedCompany is only their affiliation or an organizational constraint; distinguish the individual's interest, capability, and agency from their employer's incentives. For a company primary party, contact is only its representative. Use ONLY supplied evidence. Return null for any dimension that the evidence cannot support; unknown is not zero and must never receive a neutral placeholder. Prior scores are context, not proof. Score observed evidence independently; do not infer reach or interest from company size, having an email, or a working website alone.
+Return four nullable 0.0–1.0 dimension scores, nullable yourFit and theirReceptiveness, and THREE separate reasons. yourFit predicts suitability for this member’s stated requirements. theirReceptiveness predicts willingness to engage only when supplied evidence supports incentives or interest; identity verification alone does not support it. These are predictions, never a statement that either party has expressed interest. If a score is null, its reason must explain which evidence is missing and how to assess it. Calibrate honestly.
 - audienceOverlap: how much the two parties' audiences/customers genuinely overlap and would welcome this collaboration.
 - capability: how capable and credible the partner is at actually delivering (track record, maturity, execution).
 - mutualValue: how strong and TWO-SIDED the value exchange is (both gain meaningfully, not one-way).
@@ -63,10 +66,10 @@ export type TrustFitInput = {
 };
 
 export type TrustFitDimensions = {
-  audienceOverlap: number;
-  capability: number;
-  credibility: number;
-  mutualValue: number;
+  audienceOverlap: number | null;
+  capability: number | null;
+  credibility: number | null;
+  mutualValue: number | null;
 };
 
 export type TrustFitReasons = {
@@ -76,6 +79,8 @@ export type TrustFitReasons = {
 };
 
 export type TrustFitResult = {
+  yourFit: number | null;
+  theirReceptiveness: number | null;
   dimensions: TrustFitDimensions;
   rationale: string;
   reasons: TrustFitReasons;
@@ -83,7 +88,7 @@ export type TrustFitResult = {
 
 /** AI-score the four Trust & Fit dimensions for a partner against a member, with
  *  three per-score reasons. Throws on model/validation failure — the host wraps
- *  this with whatever fallback (e.g. a heuristic from existing signals) it wants. */
+ *  this with an explicit failed state. Do not replace failure or null with invented scores. */
 export const scoreTrustFit = async (
   input: TrustFitInput,
   ctx: PartnershipContext,
@@ -110,18 +115,21 @@ export const scoreTrustFit = async (
     validate: (raw) => TrustFitSchema.parse(raw),
   });
 
+  const parsed = TrustFitSchema.parse(object);
   const reasons: TrustFitReasons = {
-    fit: object.whyFit.slice(0, REASON_MAX),
-    them: object.whyThem.slice(0, REASON_MAX),
-    you: object.whyYou.slice(0, REASON_MAX),
+    fit: parsed.whyFit.slice(0, REASON_MAX),
+    them: parsed.whyThem.slice(0, REASON_MAX),
+    you: parsed.whyYou.slice(0, REASON_MAX),
   };
 
   return {
+    yourFit: parsed.yourFit ?? null,
+    theirReceptiveness: parsed.theirReceptiveness ?? null,
     dimensions: {
-      audienceOverlap: object.audienceOverlap,
-      capability: object.capability,
-      credibility: object.credibility,
-      mutualValue: object.mutualValue,
+      audienceOverlap: parsed.audienceOverlap,
+      capability: parsed.capability,
+      credibility: parsed.credibility,
+      mutualValue: parsed.mutualValue,
     },
     rationale: reasons.fit,
     reasons,
