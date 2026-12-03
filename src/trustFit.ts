@@ -1,4 +1,5 @@
 import { z } from "zod";
+import fingerprint12Contract from "./trustFitFingerprint12.json";
 import { RECEPTIVENESS_RUBRIC } from "./receptiveness";
 import { createHash } from "node:crypto";
 import type { PartnershipContext } from "./ai";
@@ -631,12 +632,16 @@ export const scoreTrustFit = async (
     }
   }
   if (retryingRejected && resumed) resumed = { ...resumed, pass: 0, phase: resumed.rejected.every(item => item.issues.length > 0 && item.issues.every(issue => issue.startsWith("audit:"))) ? "review" : "generate" };
-  const legacy = !resumed && decoded?.success && [fingerprint(4, LEGACY_TRUST_FIT_RUBRIC), fingerprint(5, LEGACY_TRUST_FIT_RUBRIC)].includes(decoded.data.inputHash) ? decoded.data : undefined;
+  // Exact released 0.17.0 contract, captured from commit 3f60126. Do not
+  // reconstruct its hash using today's rubric/schema: that would discard the
+  // paid draft or accidentally admit changed input. Approval is never migrated.
+  const fingerprint12 = createHash("sha256").update(JSON.stringify({payload,rubric:fingerprint12Contract.rubric,schema:fingerprint12Contract.schema,model:ctx.model ?? DEFAULT_MODEL,reviewModel:ctx.model ?? DEFAULT_REVIEW_MODEL,checkpointVersion:12,reviewSchema:fingerprint12Contract.reviewSchema})).digest("hex");
+  const legacy = !resumed && decoded?.success && [fingerprint(4, LEGACY_TRUST_FIT_RUBRIC), fingerprint(5, LEGACY_TRUST_FIT_RUBRIC), fingerprint12].includes(decoded.data.inputHash) ? decoded.data : undefined;
   if (legacy) {
     const issues = checkpointIssues(legacy);
     if (issues.length) throw new TrustFitCheckpointError(issues);
   }
-  // Versions 4–5 match the exact historical payload, models, rubric and schema; reuse only its
+  // Versions 4–5 and 12 match exact historical payload, models, rubric and schema; reuse only their
   // paid generation. Every field is independently reviewed again under current
   // runtime rules. Changed inputs or other historical versions never qualify.
   const legacyDraft = legacy?.draft ? { ...legacy.draft, ...legacy.approved } : undefined;

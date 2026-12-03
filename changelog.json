@@ -3,6 +3,20 @@
   "name": "@absolutejs/partnership",
   "releases": [
     {
+      "version": "0.17.2",
+      "date": "2026-12-03",
+      "changes": [
+        {
+          "kind": "fixed",
+          "summary": "Reuse exact 0.17.0 fingerprint 12 paid drafts under a fresh full independent review when member, source and model inputs still match; never migrate historical approvals, and retain the new unapproved checkpoint if review is interrupted.",
+          "symbols": [
+            "scoreTrustFit",
+            "TrustFitPersistence"
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.17.1",
       "date": "2026-12-03",
       "changes": [

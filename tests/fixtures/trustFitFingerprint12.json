@@ -1,0 +1,241 @@
+{
+  "capturedFromCommit": "3f601269f9097a97dc018f0a85efa8013ef381ea",
+  "input": {
+    "member": {
+      "niche": "Bookkeepers",
+      "offer": "Co-produced training"
+    },
+    "partner": {
+      "primaryPartyName": "Training Example",
+      "evidence": {
+        "text": "We deliver instructor-led bookkeeping training."
+      }
+    }
+  },
+  "state": {
+    "inputHash": "62b827a1ac37fc0a6cf1a3a026ca1d8784219aecf6fef1a8999e3356e88a12e8",
+    "pass": 1,
+    "phase": "complete",
+    "draft": {
+      "audienceOverlap": {
+        "score": null,
+        "reason": "This dimension remains unassessed.",
+        "basis": "insufficient_evidence",
+        "citations": []
+      },
+      "capability": {
+        "score": 0.5,
+        "reason": "The partner reports instructor-led bookkeeping training.",
+        "basis": "relevant_delivery",
+        "citations": [
+          "source-0-passage-0"
+        ]
+      },
+      "credibility": {
+        "score": null,
+        "reason": "This dimension remains unassessed.",
+        "basis": "insufficient_evidence",
+        "citations": []
+      },
+      "mutualValue": {
+        "score": null,
+        "reason": "This dimension remains unassessed.",
+        "basis": "insufficient_evidence",
+        "citations": []
+      },
+      "yourFit": {
+        "score": null,
+        "reason": "This dimension remains unassessed.",
+        "basis": "insufficient_evidence",
+        "citations": []
+      },
+      "theirReceptiveness": {
+        "score": null,
+        "reason": "This dimension remains unassessed.",
+        "basis": "insufficient_evidence",
+        "citations": []
+      }
+    },
+    "approved": {
+      "audienceOverlap": {
+        "score": null,
+        "reason": "This dimension remains unassessed.",
+        "basis": "insufficient_evidence",
+        "citations": []
+      },
+      "capability": {
+        "score": 0.5,
+        "reason": "The partner reports instructor-led bookkeeping training.",
+        "basis": "relevant_delivery",
+        "citations": [
+          "source-0-passage-0"
+        ]
+      },
+      "credibility": {
+        "score": null,
+        "reason": "This dimension remains unassessed.",
+        "basis": "insufficient_evidence",
+        "citations": []
+      },
+      "mutualValue": {
+        "score": null,
+        "reason": "This dimension remains unassessed.",
+        "basis": "insufficient_evidence",
+        "citations": []
+      },
+      "yourFit": {
+        "score": null,
+        "reason": "This dimension remains unassessed.",
+        "basis": "insufficient_evidence",
+        "citations": []
+      },
+      "theirReceptiveness": {
+        "score": null,
+        "reason": "This dimension remains unassessed.",
+        "basis": "insufficient_evidence",
+        "citations": []
+      }
+    },
+    "audits": {
+      "audienceOverlap": {
+        "supported": true,
+        "issues": [],
+        "checks": {
+          "partnerFacts": {
+            "supported": true,
+            "explanation": "Synthetic historical review."
+          },
+          "memberFacts": {
+            "supported": true,
+            "explanation": "Synthetic historical review."
+          },
+          "inference": {
+            "supported": true,
+            "explanation": "Synthetic historical review."
+          },
+          "conditions": {
+            "supported": true,
+            "explanation": "Synthetic historical review."
+          }
+        },
+        "claims": []
+      },
+      "capability": {
+        "supported": true,
+        "issues": [],
+        "checks": {
+          "partnerFacts": {
+            "supported": true,
+            "explanation": "Synthetic historical review."
+          },
+          "memberFacts": {
+            "supported": true,
+            "explanation": "Synthetic historical review."
+          },
+          "inference": {
+            "supported": true,
+            "explanation": "Synthetic historical review."
+          },
+          "conditions": {
+            "supported": true,
+            "explanation": "Synthetic historical review."
+          }
+        },
+        "claims": []
+      },
+      "credibility": {
+        "supported": true,
+        "issues": [],
+        "checks": {
+          "partnerFacts": {
+            "supported": true,
+            "explanation": "Synthetic historical review."
+          },
+          "memberFacts": {
+            "supported": true,
+            "explanation": "Synthetic historical review."
+          },
+          "inference": {
+            "supported": true,
+            "explanation": "Synthetic historical review."
+          },
+          "conditions": {
+            "supported": true,
+            "explanation": "Synthetic historical review."
+          }
+        },
+        "claims": []
+      },
+      "mutualValue": {
+        "supported": true,
+        "issues": [],
+        "checks": {
+          "partnerFacts": {
+            "supported": true,
+            "explanation": "Synthetic historical review."
+          },
+          "memberFacts": {
+            "supported": true,
+            "explanation": "Synthetic historical review."
+          },
+          "inference": {
+            "supported": true,
+            "explanation": "Synthetic historical review."
+          },
+          "conditions": {
+            "supported": true,
+            "explanation": "Synthetic historical review."
+          }
+        },
+        "claims": []
+      },
+      "yourFit": {
+        "supported": true,
+        "issues": [],
+        "checks": {
+          "partnerFacts": {
+            "supported": true,
+            "explanation": "Synthetic historical review."
+          },
+          "memberFacts": {
+            "supported": true,
+            "explanation": "Synthetic historical review."
+          },
+          "inference": {
+            "supported": true,
+            "explanation": "Synthetic historical review."
+          },
+          "conditions": {
+            "supported": true,
+            "explanation": "Synthetic historical review."
+          }
+        },
+        "claims": []
+      },
+      "theirReceptiveness": {
+        "supported": true,
+        "issues": [],
+        "checks": {
+          "partnerFacts": {
+            "supported": true,
+            "explanation": "Synthetic historical review."
+          },
+          "memberFacts": {
+            "supported": true,
+            "explanation": "Synthetic historical review."
+          },
+          "inference": {
+            "supported": true,
+            "explanation": "Synthetic historical review."
+          },
+          "conditions": {
+            "supported": true,
+            "explanation": "Synthetic historical review."
+          }
+        },
+        "claims": []
+      }
+    },
+    "rejected": []
+  }
+}
