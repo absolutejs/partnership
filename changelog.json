@@ -3,6 +3,19 @@
   "name": "@absolutejs/partnership",
   "releases": [
     {
+      "version": "0.16.3",
+      "date": "2026-12-03",
+      "changes": [
+        {
+          "kind": "fixed",
+          "summary": "Use provider-verified forced-tool-compatible Sonnet 4.6 generation and Opus 4.8 independent review. The 5.5 defaults introduced in 0.16.1 reject forced tool choice before generation; hosts on 0.16.1 or 0.16.2 should upgrade.",
+          "symbols": [
+            "scoreTrustFit"
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.16.2",
       "date": "2026-12-03",
       "changes": [

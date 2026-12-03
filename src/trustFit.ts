@@ -3,8 +3,8 @@ import { RECEPTIVENESS_RUBRIC } from "./receptiveness";
 import { createHash } from "node:crypto";
 import type { PartnershipContext } from "./ai";
 
-const DEFAULT_MODEL = "claude-sonnet-5-5";
-const DEFAULT_REVIEW_MODEL = "claude-opus-5-5";
+const DEFAULT_MODEL = "claude-sonnet-4-6";
+const DEFAULT_REVIEW_MODEL = "claude-opus-4-8";
 const MAX_REVIEW_PASSES = 3;
 const FIELDS = ["audienceOverlap", "capability", "credibility", "mutualValue", "yourFit", "theirReceptiveness"] as const;
 type ScoreField = typeof FIELDS[number];
