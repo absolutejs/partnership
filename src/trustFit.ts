@@ -129,8 +129,35 @@ const termOrAttributeIssues = (claim: z.infer<typeof ClaimReviewSchema>, input: 
   }
   return issues;
 };
+/** Narrow backstop for population claims; semantic review still judges uncaught paraphrases. */
+const populationScopeIssues = (assessment: z.infer<typeof AssessmentSchema>, input: TrustFitInput, sources: ReturnType<typeof evidenceIndex>) => {
+  const issues: string[] = [];
+  const cited = sources.filter(source => assessment.citations.includes(source.id)).map(source => source.text);
+  const financial = /\b(?:ARR|annual (?:recurring )?revenue|revenue[- ]tier|financial tier)\b/i;
+  const population = /\b(?:customers?|buyers?|clients?|testimonials?|audience|segment)\b/i;
+  const distribution = { test: (text: string) => /\bskews? toward\b/i.test(text) || /\b(?:customers?|buyers?|clients?|audience|segment)\s+(?:(?:are|is|have|consists? of)\s+)?(?:predominantly|primarily|mostly|mainly)\b/i.test(text) || /\b(?:majority of (?:the |our |their )?(?:customers?|buyers?|clients?)|(?:predominantly|primarily|mostly|mainly)\s+(?:operational[- ]efficiency |operational |small[- ]business |enterprise )?(?:buyers?|customers?|clients?))\b/i.test(text) };
+  const mismatch = /\b(?:rather than|outside|below|above|does not (?:match|align)|do not (?:match|align)|does not clearly map|do not clearly map|only (?:partially|loosely) align|not clearly map)\b/i;
+  const denies = /\b(?:cannot|does not|do not|doesn't|don't|not enough to)\s+(?:establish|infer|prove|show|determine|conclude)\b/i;
+  const citedFinancialPopulation = cited.some(text => /\b(?:(?:our |the |typical )?(?:customers?|clients?|buyers?)\s+(?:(?:primarily|mostly|typically|predominantly|mainly)\s+)?(?:have|report|earn|with|at)\b.{0,50}\b(?:ARR|annual (?:recurring )?revenue)|(?:customer|client|buyer)\s+(?:ARR|annual (?:recurring )?revenue))\b/i.test(text) && !denies.test(text) && !/\b(?:unknown|unverified|not (?:reported|provided|measured))\b/i.test(text));
+  const citedDistribution = cited.flatMap(text => text.split(/(?:[.!?;]|\bbut\b)\s*/)).some(text => population.test(text) && distribution.test(text) && !denies.test(text) && !/\b(?:unknown|unverified|unmeasured|whether|not (?:reported|provided|measured|primarily|mostly|mainly|predominantly)|do not skew|does not skew)\b/i.test(text));
+  const target = (input.member.niche ?? "").replace(/\b(?:not|no|excluding|exclude|except|without)\s+(?:(?:revenue|business|operations|operational|any|all)\s+)?(?:operators?|C[- ]level(?: executives?)?|agency owners?)\b/gi, "");
+  const includesOperators = /\boperators?\b/i.test(target);
+  for (const text of assessmentText(assessment)) for (const clause of text.split(/(?:[.!?;]|\bbut\b|\bhowever\b|\balthough\b|\band(?=\s+(?:(?:the |their |our )?(?:customers?|buyers?|clients?)\s+(?:are|have|primarily|mostly|mainly|skew))))\s*/)) {
+    if (denies.test(clause)) continue;
+    if (population.test(clause) && distribution.test(clause) && !citedDistribution) issues.push("customerPopulation: a few testimonials or service descriptions do not establish how the customer population skews. State the observed examples and leave distribution unmeasured; preserve supported role overlap.");
+    if (population.test(clause) && financial.test(clause) && mismatch.test(clause) && !citedFinancialPopulation) issues.push("customerFinancialTier: customer ARR/revenue-tier mismatch requires cited customer financial evidence. Services, testimonial titles and the member's target tier cannot establish it. Keep financial eligibility unknown, not negative.");
+    const separateCriterion = /\bbecause you require (.+?) and (.+)/i.exec(clause);
+    const meaningfulWords = (text: string) => (text.toLowerCase().replace(/\bunited states(?: of america)?\b/g, "us").match(/[a-z]+/g) ?? []).filter(word => !["a","an","the","of","in","audience","customers","customer","clients","all","described","are","is","you","your"].includes(word));
+    const criterionWords = separateCriterion ? meaningfulWords(separateCriterion[1]!) : [];
+    const limitationWords = separateCriterion ? meaningfulWords(separateCriterion[2]!) : [];
+    const groundedSeparateCriterion = criterionWords.length > 0 && criterionWords.every(word => meaningfulWords(input.member.niche ?? "").includes(word)) && limitationWords.length > 0 && limitationWords.every(word => cited.some(source => meaningfulWords(source).includes(word)));
+    if (!groundedSeparateCriterion && includesOperators && /\b(?:operator|operational[- ]buyer|C[- ]level)\s*(?:customers?|buyers?)\b/i.test(clause) && /\b(?:only (?:partially|loosely) align|rather than|does not (?:clearly )?(?:map|align)|do not (?:clearly )?(?:map|align))\b/i.test(clause) && /\bfounder[- ](?:growth|community|target)|\bfounders?\b/i.test(clause)) issues.push("memberTargetScope: the member explicitly includes operators/C-level/agency owners alongside founders. Membership in that accepted subgroup is not a mismatch with the founder subgroup; assess other actual requirements separately without treating all alternative target groups as mandatory.");
+  }
+  return issues;
+};
 const provenanceIssues = (assessment: z.infer<typeof AssessmentSchema>, review: FieldReview, input: TrustFitInput, sources: ReturnType<typeof evidenceIndex>) => {
   const issues: string[] = [];
+  issues.push(...populationScopeIssues(assessment, input, sources));
   const text = assessmentText(assessment);
   for (const claim of review.claims) {
     if (claim.supported) issues.push(...termOrAttributeIssues(claim, input, sources));
@@ -485,7 +512,7 @@ export const scoreTrustFit = async (
   });
 
   const fingerprint = (checkpointVersion: number, rubric = TRUST_FIT_RUBRIC) => createHash("sha256").update(JSON.stringify({ payload, rubric, schema: z.toJSONSchema(checkpointVersion < 6 ? LegacyDraftSchema : TrustFitSchema), model: ctx.model ?? DEFAULT_MODEL, reviewModel: ctx.model ?? DEFAULT_REVIEW_MODEL, checkpointVersion, ...(checkpointVersion >= 6 ? { reviewSchema: z.toJSONSchema(ReviewFieldSelectionSchema) } : {}) })).digest("hex");
-  const inputHash = fingerprint(11);
+  const inputHash = fingerprint(12);
   const decoded = persistence?.state === undefined ? undefined : CheckpointSchema.safeParse(persistence.state);
   if (decoded && !decoded.success) throw new TrustFitCheckpointError(decoded.error.issues.map(issue => `${issue.path.join(".") || "checkpoint"}: ${issue.message}`));
   let resumed = decoded?.success && decoded.data.inputHash === inputHash ? decoded.data : undefined;
