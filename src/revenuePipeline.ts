@@ -12,11 +12,14 @@ export const RevenueEvidenceSchema = z.object({
   period: z.string().optional(),
   confidence: z.enum(["high", "medium", "low"]),
 });
+// Pin the public declaration order: inferred enum mapped-type order can vary
+// with TypeScript program traversal even though the accepted values do not.
+const RevenueUnitSchema: z.ZodEnum<{ company: "company"; seat: "seat"; customer: "customer" }> = z.enum(["company", "seat", "customer"]);
 export const RevenueAmountSchema = z.object({
   amount: z.number().positive(),
   currency: z.string().regex(/^[A-Z]{3}$/),
   period: z.enum(["month", "year"]),
-  unit: z.enum(["company", "seat", "customer"]),
+  unit: RevenueUnitSchema,
   pricingModel: z.enum(["recurring", "annual_customer_value"]).optional(),
   evidence: RevenueEvidenceSchema,
 });
