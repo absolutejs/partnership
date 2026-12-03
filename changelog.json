@@ -3,6 +3,19 @@
   "name": "@absolutejs/partnership",
   "releases": [
     {
+      "version": "0.14.1",
+      "date": "2026-12-03",
+      "changes": [
+        {
+          "kind": "fixed",
+          "summary": "Use the reviewer model for rejected-score corrections and align review with the distinct credibility, capability and partnership-fit rubrics; missing evidence must not become a negative factual claim.",
+          "symbols": [
+            "scoreTrustFit"
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.14.0",
       "date": "2026-12-03",
       "changes": [
