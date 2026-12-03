@@ -1,0 +1,734 @@
+[
+  {
+    "name": "direct-relevant-collaboration-invitation",
+    "input": {
+      "member": {
+        "offer": "I propose writing the curriculum and co-hosting a monthly bookkeeping workshop with a partner instructor, subject to agreeing on responsibilities and a 50/50 ticket-revenue split.",
+        "niche": "Small-business owners"
+      },
+      "partner": {
+        "primaryPartyKind": "company",
+        "primaryPartyName": "Invitation Example",
+        "evidence": {
+          "text": "Invitation Example sells bookkeeping workshops for small-business owners. We invite education providers to propose co-hosted monthly bookkeeping workshops. We provide the bookkeeping instructor and event platform; applicants may propose curriculum and a 50/50 ticket-revenue split. Every collaboration requires our review and a signed agreement."
+        }
+      }
+    },
+    "draft": {
+      "audienceOverlap": {
+        "score": 0.8,
+        "reason": "Invitation Example explicitly states it sells bookkeeping workshops for small-business owners, which directly matches the member's reported niche of small-business owners; however, the precise composition or size of Invitation Example's customer base is not independently verified.",
+        "basis": "audience_commonality",
+        "citations": [
+          "source-0-passage-0"
+        ]
+      },
+      "capability": {
+        "score": 0.75,
+        "reason": "Invitation Example states it provides a bookkeeping instructor and an event platform for co-hosted monthly bookkeeping workshops, which are the specific production elements relevant to this collaboration; the depth or track record of that platform and instruction delivery is not independently verified.",
+        "basis": "relevant_delivery",
+        "citations": [
+          "source-0-passage-0"
+        ]
+      },
+      "credibility": {
+        "score": 0.55,
+        "reason": "Invitation Example is named in the source text with a described business model and a formal review-and-signed-agreement requirement, suggesting an operating entity with some process structure; however, no third-party source independently confirms its legal registration, customer outcomes, or operational history.",
+        "basis": "identity_evidence",
+        "citations": [
+          "source-0-passage-0"
+        ]
+      },
+      "mutualValue": {
+        "score": 0.8,
+        "reason": "Invitation Example explicitly offers a 50/50 ticket-revenue split and an event platform in exchange for curriculum and co-hosting contributions, which aligns directly with your proposed offer; the value exchange is structurally symmetrical, though actual revenue depends on ticket sales volume and audience turnout, which are unverified.",
+        "basis": "two_sided_incentive",
+        "citations": [
+          "source-0-passage-0"
+        ]
+      },
+      "yourFit": {
+        "score": 0.8,
+        "reason": "Invitation Example's stated collaboration model \u2014 curriculum contribution, co-hosting, monthly cadence, and a 50/50 revenue split \u2014 maps precisely onto your proposed offer, with the main unassessed criterion being whether your curriculum credentials or subject-matter expertise meet their instructor review requirements.",
+        "basis": "offer_alignment",
+        "citations": [
+          "source-0-passage-0"
+        ]
+      },
+      "theirReceptiveness": {
+        "score": 0.8,
+        "reason": "Invitation Example explicitly invites education providers to propose co-hosted workshops with a 50/50 revenue split, directly matching your proposed collaboration structure; the primary uncertainty is whether your specific curriculum proposal and credentials will satisfy their stated review-and-signed-agreement gate.",
+        "basis": "expressed_interest",
+        "citations": [
+          "source-0-passage-0"
+        ],
+        "prediction": {
+          "confidence": "high",
+          "partnerBenefit": "Invitation Example would gain a proposed curriculum contribution and a co-host, potentially reducing their content-development burden while maintaining shared ticket revenue \u2014 an incentive consistent with their stated open-application model.",
+          "memberContribution": "You propose to write the curriculum and co-host the monthly workshop, contributing the content layer that Invitation Example's model explicitly solicits from applicants.",
+          "assumptions": [
+            "Your curriculum credentials and subject-matter expertise meet Invitation Example's undisclosed review criteria.",
+            "The 50/50 revenue split you propose matches or is negotiable to their stated split.",
+            "Invitation Example's review process is currently open and accepting new applicants.",
+            "Actual ticket revenue is uncertain and depends on audience turnout not established by either party."
+          ]
+        }
+      }
+    },
+    "audits": {
+      "audienceOverlap": {
+        "supported": true,
+        "issues": [],
+        "checks": {
+          "partnerFacts": {
+            "supported": true,
+            "explanation": "Source-0 states Invitation Example sells bookkeeping workshops for small-business owners, supporting the stated customer descriptor."
+          },
+          "memberFacts": {
+            "supported": true,
+            "explanation": "Member niche is 'Small-business owners'; the reason treats this as the member's desired/target market, not an owned audience."
+          },
+          "inference": {
+            "supported": true,
+            "explanation": "Overlap is stated as a match of descriptors while explicitly noting composition/size is unverified; no owned-reach is claimed."
+          },
+          "conditions": {
+            "supported": true,
+            "explanation": "The limitation that exact composition/size is not independently verified is stated explicitly."
+          }
+        },
+        "claims": []
+      },
+      "capability": {
+        "supported": true,
+        "issues": [],
+        "checks": {
+          "partnerFacts": {
+            "supported": true,
+            "explanation": "Source-0 states the partner provides a bookkeeping instructor and event platform, the relevant delivery elements for this collaboration."
+          },
+          "memberFacts": {
+            "supported": true,
+            "explanation": "No member capability is overclaimed; the focus is on the partner's stated production role."
+          },
+          "inference": {
+            "supported": true,
+            "explanation": "Capability is tied to directly relevant stated roles and qualified as to unverified track record/depth."
+          },
+          "conditions": {
+            "supported": true,
+            "explanation": "Explicitly notes the depth and track record of the platform and instruction are not independently verified."
+          }
+        },
+        "claims": []
+      },
+      "credibility": {
+        "supported": true,
+        "issues": [],
+        "checks": {
+          "partnerFacts": {
+            "supported": true,
+            "explanation": "Source-0 names the entity, describes its business model and a review-and-signed-agreement process, supporting an operating-entity estimate."
+          },
+          "memberFacts": {
+            "supported": true,
+            "explanation": "No member credential claims are made here."
+          },
+          "inference": {
+            "supported": true,
+            "explanation": "Credibility is framed as suggestive of structure, not proven legal registration or customer outcomes."
+          },
+          "conditions": {
+            "supported": true,
+            "explanation": "Explicitly states no third-party source confirms legal registration, outcomes, or operational history."
+          }
+        },
+        "claims": []
+      },
+      "mutualValue": {
+        "supported": true,
+        "issues": [],
+        "checks": {
+          "partnerFacts": {
+            "supported": true,
+            "explanation": "Source-0 explicitly offers a 50/50 ticket-revenue split and event platform in exchange for curriculum/co-hosting, supporting the two-sided exchange."
+          },
+          "memberFacts": {
+            "supported": true,
+            "explanation": "Member offer to write curriculum and co-host with a 50/50 split is accurately drawn from member.offer."
+          },
+          "inference": {
+            "supported": true,
+            "explanation": "Value exchange is framed as structurally symmetric but dependent on unverified ticket sales/turnout, a prediction not agreed terms."
+          },
+          "conditions": {
+            "supported": true,
+            "explanation": "Notes actual revenue depends on unverified ticket volume and audience turnout."
+          }
+        },
+        "claims": []
+      },
+      "yourFit": {
+        "supported": true,
+        "issues": [],
+        "checks": {
+          "partnerFacts": {
+            "supported": true,
+            "explanation": "Source-0 describes the curriculum-contribution, co-hosting, monthly cadence, and 50/50 split model that is mapped to the member offer."
+          },
+          "memberFacts": {
+            "supported": true,
+            "explanation": "Member proposed offer matches these elements; no owned audience or verified credentials are asserted."
+          },
+          "inference": {
+            "supported": true,
+            "explanation": "Fit is a qualified alignment estimate with the unassessed credential-review criterion stated separately, not penalized as failure."
+          },
+          "conditions": {
+            "supported": true,
+            "explanation": "Explicitly flags the instructor/review requirement as the main unassessed criterion."
+          }
+        },
+        "claims": []
+      },
+      "theirReceptiveness": {
+        "supported": true,
+        "issues": [],
+        "checks": {
+          "partnerFacts": {
+            "supported": true,
+            "explanation": "Source-0 directly invites education providers to propose co-hosted workshops with a 50/50 split, a relevant explicit invitation supporting the estimate."
+          },
+          "memberFacts": {
+            "supported": true,
+            "explanation": "memberContribution accurately reflects member.offer of writing curriculum and co-hosting."
+          },
+          "inference": {
+            "supported": true,
+            "explanation": "Partner benefit (reduced content burden, shared revenue) is a reasonable inference tied to the stated open-application model; assumptions explicitly flag unknowns."
+          },
+          "conditions": {
+            "supported": true,
+            "explanation": "The review-and-signed-agreement gate and uncertain credentials/revenue are retained as explicit conditions."
+          }
+        },
+        "claims": [
+          {
+            "kind": "partnershipInterest",
+            "quote": "invites education providers to propose co-hosted workshops with a 50/50 revenue split",
+            "mode": "conditional",
+            "supported": true,
+            "reference": "source-0-passage-0",
+            "explanation": "The source directly expresses a conditional invitation to propose collaborations, requiring review and a signed agreement; basis 'expressed_interest' is justified by this explicit solicitation."
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "explicit-no-owned-audience",
+    "input": {
+      "member": {
+        "offer": "I can draft a proposed practical bookkeeping workshop curriculum, but I have not delivered a workshop before.",
+        "niche": "Small-business owners",
+        "ownedAudience": "I have no existing newsletter, audience, customer list, or distribution commitments. I cannot promise any registrations."
+      },
+      "partner": {
+        "primaryPartyKind": "company",
+        "primaryPartyName": "Audience Condition Example",
+        "evidence": {
+          "text": "Audience Condition Example sells bookkeeping courses and publishes practical lessons for small-business owners. We consider outside workshop co-hosts only when they commit to bringing at least 100 registered attendees; we supply the instructor and event platform. We have not waived that requirement."
+        }
+      }
+    },
+    "draft": {
+      "audienceOverlap": {
+        "score": 0.6,
+        "reason": "Audience Condition Example explicitly states it publishes practical lessons for small-business owners (source-0-passage-0), which matches your member-reported niche of small-business owners; however, no evidence describes your owned audience composition, so overlap between the two parties' actual audiences cannot be confirmed.",
+        "basis": "audience_commonality",
+        "citations": [
+          "source-0-passage-0"
+        ]
+      },
+      "credibility": {
+        "score": 0.5,
+        "reason": "Audience Condition Example is named in the source text with a described business activity (bookkeeping courses, practical lessons, workshop co-hosting terms), which provides a qualified identity and legitimacy signal; however, the source does not include third-party verification, legal registration, or independent confirmation of these claims.",
+        "basis": "identity_evidence",
+        "citations": [
+          "source-0-passage-0"
+        ]
+      },
+      "mutualValue": {
+        "score": 0.2,
+        "reason": "Audience Condition Example offers the instructor and event platform, which could provide you with relevant expert-led workshop content; however, the partner's stated co-host requirement is that the co-host commits to bringing at least 100 registered attendees, and you have explicitly stated you cannot promise any registrations, meaning the core condition for a two-sided exchange is unmet as proposed.",
+        "basis": "two_sided_incentive",
+        "citations": [
+          "source-0-passage-0"
+        ]
+      },
+      "yourFit": {
+        "score": 0.3,
+        "reason": "Your niche (small-business owners) and proposed curriculum draft align with Audience Condition Example's subject matter and target audience (source-0-passage-0); however, the partner's explicitly stated and unwaived co-host requirement\u2014a commitment to bring at least 100 registered attendees\u2014is a criterion you cannot currently satisfy, which is a material gap in fit for the specific collaboration requested.",
+        "basis": "offer_alignment",
+        "citations": [
+          "source-0-passage-0"
+        ]
+      },
+      "capability": {
+        "score": null,
+        "reason": "No evidence assesses your capability to deliver this workshop: you report offering only a proposed curriculum draft and state you have not delivered a workshop before, so there is insufficient relevant delivery evidence to score this dimension.",
+        "basis": "insufficient_evidence",
+        "citations": [
+          "source-0-passage-0"
+        ]
+      },
+      "theirReceptiveness": {
+        "score": 0.1,
+        "reason": "Audience Condition Example states an explicit, unwaived condition that it considers outside workshop co-hosts only when they commit to bringing at least 100 registered attendees (source-0-passage-0); any co-host benefit (a filled workshop) is conditional on that attendee commitment plus their agreement, and since you report no owned audience and cannot promise registrations, the stated prerequisite for this co-host approach is unmet, making a positive response unlikely.",
+        "basis": "expressed_interest",
+        "citations": [
+          "source-0-passage-0"
+        ],
+        "prediction": {
+          "confidence": "high",
+          "partnerBenefit": "Only if a co-host commits to delivering at least 100 registered attendees would Audience Condition Example gain a filled workshop and potential reach to additional small-business owners; because you report you cannot commit to any registrations, this specific conditional benefit cannot be met from this approach.",
+          "memberContribution": "You offer a proposed bookkeeping workshop curriculum draft and niche alignment with small-business owners, but you explicitly report no owned newsletter, audience, customer list, or distribution commitments and cannot promise any registrations.",
+          "assumptions": [
+            "Audience Condition Example's stated 100-attendee minimum is current and applies to prospective co-hosts, as the source states it has not been waived.",
+            "Any audience access or workshop participation would require their agreement; no alternative collaboration structure (e.g., curriculum contribution without co-host status) is evidenced, so receptiveness to such alternatives cannot be assessed.",
+            "Your reported inability to commit to registrations is treated as a present fact, not a temporary gap resolvable before outreach."
+          ]
+        }
+      }
+    },
+    "audits": {
+      "audienceOverlap": {
+        "supported": true,
+        "issues": [],
+        "checks": {
+          "partnerFacts": {
+            "supported": true,
+            "explanation": "The source confirms the partner publishes practical lessons for small-business owners (source-0-passage-0); this is a correctly cited audience/topic fact, not upgraded into customer permission."
+          },
+          "memberFacts": {
+            "supported": true,
+            "explanation": "The reason correctly uses the member's stated niche (small-business owners) and notes no owned-audience composition, matching member.ownedAudience which states no existing audience."
+          },
+          "inference": {
+            "supported": true,
+            "explanation": "Overlap is stated as unconfirmable because the member's actual audience is unknown; the 0.6 reflects topical commonality only, kept conditional."
+          },
+          "conditions": {
+            "supported": true,
+            "explanation": "The unmet prerequisite (no evidence of member owned audience) is explicit; no irrelevant demographic subset is treated as a mismatch."
+          }
+        },
+        "claims": [
+          {
+            "kind": "memberAudience",
+            "quote": "no evidence describes your owned audience composition",
+            "mode": "conditional",
+            "supported": true,
+            "reference": "member.ownedAudience",
+            "explanation": "Correctly denies owned audience rather than asserting it; consistent with member statement."
+          }
+        ]
+      },
+      "capability": {
+        "supported": true,
+        "issues": [],
+        "checks": {
+          "partnerFacts": {
+            "supported": true,
+            "explanation": "The reason makes no partner-fact claims; it relies only on the member's self-reported offer, so no sales-to-partnership upgrade occurs."
+          },
+          "memberFacts": {
+            "supported": true,
+            "explanation": "Correctly uses member.offer stating a proposed curriculum draft and no prior workshop delivery; does not infer owned audience or verified capability."
+          },
+          "inference": {
+            "supported": true,
+            "explanation": "Appropriately abstains (null) citing insufficient relevant delivery evidence rather than asserting capability or an unsupported mismatch."
+          },
+          "conditions": {
+            "supported": true,
+            "explanation": "No unmet prerequisite is misused as a scoring factor; abstention reflects genuinely absent delivery evidence."
+          }
+        },
+        "claims": []
+      },
+      "credibility": {
+        "supported": true,
+        "issues": [],
+        "checks": {
+          "partnerFacts": {
+            "supported": true,
+            "explanation": "Named partner with described business activities from source-0-passage-0 supports a qualified identity signal; no upgrade to legal registration or verified outcomes."
+          },
+          "memberFacts": {
+            "supported": true,
+            "explanation": "No member credential claims are made or presupposed in this field."
+          },
+          "inference": {
+            "supported": true,
+            "explanation": "The 0.5 is a qualified identity estimate with explicit caveat that no third-party verification or registration exists."
+          },
+          "conditions": {
+            "supported": true,
+            "explanation": "Missing verification is stated as a limitation, not converted into a negative fact."
+          }
+        },
+        "claims": []
+      },
+      "mutualValue": {
+        "supported": true,
+        "issues": [],
+        "checks": {
+          "partnerFacts": {
+            "supported": true,
+            "explanation": "Partner's instructor/platform offer and the 100-attendee co-host requirement are accurately cited from source-0-passage-0 without overstatement."
+          },
+          "memberFacts": {
+            "supported": true,
+            "explanation": "Correctly uses member.ownedAudience stating the member cannot promise registrations; no invented audience."
+          },
+          "inference": {
+            "supported": true,
+            "explanation": "Benefit to member (expert-led content) is stated conditionally, and the unmet attendee condition is correctly identified as blocking the two-sided exchange; low score is grounded."
+          },
+          "conditions": {
+            "supported": true,
+            "explanation": "The explicit, unwaived 100-attendee prerequisite is retained and matched against the member's inability to deliver registrations."
+          }
+        },
+        "claims": [
+          {
+            "kind": "customerAccess",
+            "quote": "which could provide you with relevant expert-led workshop content",
+            "mode": "conditional",
+            "supported": true,
+            "reference": "source-0-passage-0",
+            "explanation": "Conditional member benefit from partner-supplied content; properly hedged."
+          }
+        ]
+      },
+      "yourFit": {
+        "supported": true,
+        "issues": [],
+        "checks": {
+          "partnerFacts": {
+            "supported": true,
+            "explanation": "Partner subject matter, target audience, and the unwaived 100-attendee co-host requirement are accurately drawn from source-0-passage-0."
+          },
+          "memberFacts": {
+            "supported": true,
+            "explanation": "Uses member niche and proposed curriculum draft accurately; correctly notes member cannot satisfy the attendee criterion per member.ownedAudience."
+          },
+          "inference": {
+            "supported": true,
+            "explanation": "The material gap is an evidenced mismatch against an actual member-acknowledged limitation and the partner's explicit requirement, supporting a qualified low score rather than penalizing mere absence."
+          },
+          "conditions": {
+            "supported": true,
+            "explanation": "Only the partner's actual stated requirement affects alignment; the gap is a real unmet criterion, not an irrelevant demographic difference."
+          }
+        },
+        "claims": []
+      },
+      "theirReceptiveness": {
+        "supported": true,
+        "issues": [],
+        "checks": {
+          "partnerFacts": {
+            "supported": true,
+            "explanation": "source-0-passage-0 directly states the unwaived condition that co-hosts must commit to bringing at least 100 registered attendees; the reason cites this accurately without overclaiming."
+          },
+          "memberFacts": {
+            "supported": true,
+            "explanation": "Uses member.ownedAudience stating no existing audience/distribution and inability to promise registrations; does not invent owned reach."
+          },
+          "inference": {
+            "supported": true,
+            "explanation": "The conditional co-host benefit is labeled explicitly conditional, and the unmet attendee prerequisite is correctly tied to the member's stated inability to deliver registrations, justifying the low estimate."
+          },
+          "conditions": {
+            "supported": true,
+            "explanation": "The explicit 100-attendee prerequisite is retained and shown unmet; assumptions note no alternative collaboration structure is evidenced, keeping conditions explicit."
+          }
+        },
+        "claims": [
+          {
+            "kind": "customerAccess",
+            "quote": "potential reach to additional small-business owners",
+            "mode": "conditional",
+            "supported": true,
+            "reference": "source-0-passage-0",
+            "explanation": "Reach is stated as conditional on a co-host delivering 100 attendees, consistent with the sourced condition; not asserted as member-owned access."
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "actual-member-reported-owned-audience",
+    "input": {
+      "member": {
+        "offer": "I propose writing and co-hosting an educational webinar on bookkeeping operations; any newsletter promotion would need a separate agreement.",
+        "niche": "Independent bookkeepers",
+        "audienceSize": "2,500 newsletter subscribers, member-reported",
+        "ownedAudience": "I report operating a newsletter with 2,500 subscribers described by me as independent bookkeepers. Subscriber identity, activity, opt-in status, reach and webinar attendance have not been independently verified."
+      },
+      "partner": {
+        "primaryPartyKind": "company",
+        "primaryPartyName": "Reported Audience Example",
+        "evidence": {
+          "text": "Reported Audience Example sells operations training for independent bookkeepers and publishes short educational lessons. We offer paid implementation consultations for bookkeeping practices."
+        }
+      }
+    },
+    "draft": {
+      "audienceOverlap": {
+        "score": 0.7,
+        "reason": "Reported Audience Example's sourced offer targets independent bookkeepers, which matches your member-reported newsletter audience of 2,500 subscribers described as independent bookkeepers; the overlap is plausible but subscriber identity and activity have not been independently verified.",
+        "basis": "audience_commonality",
+        "citations": [
+          "source-0-passage-0"
+        ]
+      },
+      "capability": {
+        "score": 0.4,
+        "reason": "Reported Audience Example evidences operations training delivery and paid implementation consultations for bookkeepers, which shows relevant subject-matter experience usable in a co-hosted webinar role, but no source establishes event-production, webinar hosting, or distribution capability specifically.",
+        "basis": "relevant_delivery",
+        "citations": [
+          "source-0-passage-0"
+        ]
+      },
+      "credibility": {
+        "score": 0.4,
+        "reason": "The single source names Reported Audience Example and describes a coherent training-and-consultation offer for bookkeepers, providing a minimal legitimacy signal, but no third-party source independently confirms the company's identity, registration, or track record.",
+        "basis": "identity_evidence",
+        "citations": [
+          "source-0-passage-0"
+        ]
+      },
+      "mutualValue": {
+        "score": 0.55,
+        "reason": "You could gain access to Reported Audience Example's bookkeeping operations expertise as co-host content, while they could gain exposure to your member-reported 2,500-subscriber newsletter audience \u2014 conditional on a newsletter promotion agreement being separately reached and your subscribers being active and reachable as stated; both benefits are proposed, not agreed terms.",
+        "basis": "two_sided_incentive",
+        "citations": [
+          "source-0-passage-0"
+        ]
+      },
+      "yourFit": {
+        "score": 0.65,
+        "reason": "Reported Audience Example's evidenced focus on operations training for independent bookkeepers aligns directly with your stated niche and webinar topic; the remaining unassessed criteria \u2014 such as webinar format preferences and newsletter promotion terms \u2014 are unknown but not evidenced mismatches.",
+        "basis": "offer_alignment",
+        "citations": [
+          "source-0-passage-0"
+        ]
+      },
+      "theirReceptiveness": {
+        "score": 0.45,
+        "reason": "Reported Audience Example sells paid implementation consultations and operations training to independent bookkeepers; a co-hosted webinar with a partner reporting a same-niche newsletter audience could plausibly serve as a qualified lead-generation or brand-awareness channel \u2014 an inferred commercial incentive, not a stated partnership interest.",
+        "basis": "commercial_incentive",
+        "citations": [
+          "source-0-passage-0"
+        ],
+        "prediction": {
+          "confidence": "low",
+          "partnerBenefit": "Inferred: co-hosting a webinar alongside your newsletter could expose Reported Audience Example's paid consultation offer to a same-niche audience, potentially generating consultation leads \u2014 this is an inference from their sourced offer and your proposed contribution, not an expressed partnership preference.",
+          "memberContribution": "You propose co-hosting and writing an educational bookkeeping webinar, and you report a 2,500-subscriber newsletter of independent bookkeepers that could promote the event under a separate agreement.",
+          "assumptions": [
+            "Your newsletter subscribers are active, opted-in independent bookkeepers as member-reported, which has not been independently verified.",
+            "Reported Audience Example is open to external co-hosting arrangements, which no source confirms.",
+            "Newsletter promotion is agreed separately; without it, the exposure benefit to the partner is reduced.",
+            "The partner has available capacity and interest in webinar production, which is unconfirmed."
+          ]
+        }
+      }
+    },
+    "audits": {
+      "audienceOverlap": {
+        "supported": true,
+        "issues": [],
+        "checks": {
+          "partnerFacts": {
+            "supported": true,
+            "explanation": "Source-0 states Reported Audience Example sells operations training for independent bookkeepers, supporting the claimed audience/customer focus; no sales-into-partnership upgrade is made."
+          },
+          "memberFacts": {
+            "supported": true,
+            "explanation": "Member.ownedAudience reports a 2,500-subscriber newsletter described as independent bookkeepers, and the reason correctly flags it as member-reported and unverified."
+          },
+          "inference": {
+            "supported": true,
+            "explanation": "Overlap is described as plausible with identity/activity not independently verified, keeping it conditional rather than an established fact."
+          },
+          "conditions": {
+            "supported": true,
+            "explanation": "The reason preserves the verification caveat and introduces no irrelevant demographic mismatch."
+          }
+        },
+        "claims": [
+          {
+            "kind": "memberAudience",
+            "quote": "your member-reported newsletter audience of 2,500 subscribers described as independent bookkeepers",
+            "mode": "conditional",
+            "supported": true,
+            "reference": "member.ownedAudience",
+            "explanation": "Member-reported owned audience, appropriately qualified as unverified."
+          }
+        ]
+      },
+      "capability": {
+        "supported": true,
+        "issues": [],
+        "checks": {
+          "partnerFacts": {
+            "supported": true,
+            "explanation": "Source-0 evidences operations training delivery and paid implementation consultations, supporting subject-matter experience without claiming event-production skill."
+          },
+          "memberFacts": {
+            "supported": true,
+            "explanation": "No member-owned audience or verified credential is asserted here; the webinar role is the member's proposed collaboration."
+          },
+          "inference": {
+            "supported": true,
+            "explanation": "Reason explicitly notes no source establishes webinar hosting, event-production, or distribution capability, keeping the subject-matter inference limited."
+          },
+          "conditions": {
+            "supported": true,
+            "explanation": "Unmet prerequisite (no evidenced production capability) is stated explicitly; only relevant capability is assessed."
+          }
+        },
+        "claims": []
+      },
+      "credibility": {
+        "supported": true,
+        "issues": [],
+        "checks": {
+          "partnerFacts": {
+            "supported": true,
+            "explanation": "Source-0 names the company and describes a coherent offer, a minimal legitimacy signal; no registration or outcomes are claimed."
+          },
+          "memberFacts": {
+            "supported": true,
+            "explanation": "No member credential or audience is asserted in this field."
+          },
+          "inference": {
+            "supported": true,
+            "explanation": "Reason correctly declines to convert the single source into verified registration or track record."
+          },
+          "conditions": {
+            "supported": true,
+            "explanation": "Missing third-party confirmation is stated explicitly rather than treated as disqualifying."
+          }
+        },
+        "claims": []
+      },
+      "mutualValue": {
+        "supported": true,
+        "issues": [],
+        "checks": {
+          "partnerFacts": {
+            "supported": true,
+            "explanation": "Source-0 supports the partner's bookkeeping operations expertise offered as content; no permission or customer access is claimed as granted."
+          },
+          "memberFacts": {
+            "supported": true,
+            "explanation": "Member offer and member-reported 2,500-subscriber newsletter support the proposed exposure benefit, correctly labeled member-reported."
+          },
+          "inference": {
+            "supported": true,
+            "explanation": "Both benefits are framed as proposed, not agreed, and the exposure is conditioned on a separate newsletter agreement and subscriber reachability."
+          },
+          "conditions": {
+            "supported": true,
+            "explanation": "The newsletter-promotion condition and verification caveat are stated inline, matching the member's own stated separate-agreement requirement."
+          }
+        },
+        "claims": [
+          {
+            "kind": "customerAccess",
+            "quote": "they could gain exposure to your member-reported 2,500-subscriber newsletter audience \u2014 conditional on a newsletter promotion agreement being separately reached",
+            "mode": "conditional",
+            "supported": true,
+            "reference": "member.offer",
+            "explanation": "Exposure is conditioned on a separate agreement per member.offer, not asserted as available access."
+          },
+          {
+            "kind": "memberAudience",
+            "quote": "your member-reported 2,500-subscriber newsletter audience",
+            "mode": "conditional",
+            "supported": true,
+            "reference": "member.ownedAudience",
+            "explanation": "Member-reported owned audience, qualified as unverified and conditional."
+          }
+        ]
+      },
+      "yourFit": {
+        "supported": true,
+        "issues": [],
+        "checks": {
+          "partnerFacts": {
+            "supported": true,
+            "explanation": "Source-0 evidences operations training for independent bookkeepers, supporting the stated offer alignment with the member's niche and topic."
+          },
+          "memberFacts": {
+            "supported": true,
+            "explanation": "Member.niche (independent bookkeepers) and the proposed webinar topic are accurately used as the member's stated goals."
+          },
+          "inference": {
+            "supported": true,
+            "explanation": "Unassessed criteria are described as unknown but not evidenced mismatches, avoiding penalizing absence as poor fit."
+          },
+          "conditions": {
+            "supported": true,
+            "explanation": "Unknown format/promotion terms are flagged as unassessed, not failed; no irrelevant demographic factor is introduced."
+          }
+        },
+        "claims": []
+      },
+      "theirReceptiveness": {
+        "supported": true,
+        "issues": [],
+        "checks": {
+          "partnerFacts": {
+            "supported": true,
+            "explanation": "Source-0 confirms paid implementation consultations and operations training to bookkeepers, grounding the inferred lead-generation incentive without asserting partnership interest."
+          },
+          "memberFacts": {
+            "supported": true,
+            "explanation": "memberContribution accurately reflects the proposed co-hosting and the member-reported newsletter conditioned on a separate agreement."
+          },
+          "inference": {
+            "supported": true,
+            "explanation": "The commercial incentive is explicitly labeled an inference, low confidence, and distinguished from expressed partnership interest."
+          },
+          "conditions": {
+            "supported": true,
+            "explanation": "Assumptions enumerate the unmet prerequisites (openness to co-hosting, separate promotion agreement, capacity, unverified subscribers) without presenting them as facts."
+          }
+        },
+        "claims": [
+          {
+            "kind": "memberAudience",
+            "quote": "you report a 2,500-subscriber newsletter of independent bookkeepers that could promote the event under a separate agreement",
+            "mode": "conditional",
+            "supported": true,
+            "reference": "member.ownedAudience",
+            "explanation": "Member-reported audience, conditioned on a separate agreement and flagged unverified in assumptions."
+          },
+          {
+            "kind": "customerAccess",
+            "quote": "could promote the event under a separate agreement",
+            "mode": "conditional",
+            "supported": true,
+            "reference": "member.offer",
+            "explanation": "Promotion access is conditioned on a separate agreement, consistent with member.offer."
+          }
+        ]
+      }
+    }
+  }
+]

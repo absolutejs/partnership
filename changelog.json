@@ -3,8 +3,71 @@
   "name": "@absolutejs/partnership",
   "releases": [
     {
-      "version": "0.16.4",
+      "changes": [
+        {
+          "kind": "added",
+          "summary": "Expose actionable TrustFitCheckpointError diagnostics and an explicit retryRejected option for bounded retry of rejected fields; retain per-field provenance audits in results and checkpoints.",
+          "symbols": [
+            "TrustFitCheckpointError",
+            "TrustFitPersistence",
+            "TrustFitReview",
+            "TrustFitCheckpoint",
+            "TrustFitMember"
+          ]
+        },
+        {
+          "kind": "fixed",
+          "summary": "Preserve sourced demographic and commercial facts while rejecting unsupported demographic commercial proxies; independently audit partner facts, member facts, inference and conditions so target niches do not become owned audiences and sales do not become partnership interest.",
+          "symbols": [
+            "scoreTrustFit",
+            "TrustFitReview",
+            "TRUST_FIT_RUBRIC"
+          ]
+        },
+        {
+          "kind": "fixed",
+          "summary": "Validate retained checkpoint structure and approved evidence before reuse, preserve safe approvals, and reuse exact legacy paid drafts only through fresh independent review.",
+          "symbols": [
+            "scoreTrustFit",
+            "TrustFitCheckpoint"
+          ]
+        },
+        {
+          "kind": "added",
+          "summary": "Expose TrustFitCheckpointWriteError with the attempted checkpoint, persisted:false and original cause so failed storage cannot hide a paid draft or imply it was saved.",
+          "symbols": [
+            "TrustFitCheckpointWriteError"
+          ]
+        },
+        {
+          "kind": "added",
+          "summary": "Accept an optional cause on TrustFitReviewError and preserve underlying provider request and billing diagnostics when independent review fails.",
+          "symbols": [
+            "TrustFitReviewError"
+          ]
+        },
+        {
+          "kind": "fixed",
+          "summary": "Bind proposed versus offered partnership terms, qualification gates and member-attributed audience properties to exact evidence; keep partner capability separate from member experience and correct unsupported wording without discarding valid conditional estimates.",
+          "symbols": [
+            "scoreTrustFit",
+            "TrustFitReview",
+            "TRUST_FIT_RUBRIC"
+          ]
+        },
+        {
+          "kind": "fixed",
+          "summary": "Generate and review only pending fields, generate prediction metadata only for receptiveness, and retain fully audited legacy metadata with its checkpoint so repeat resumes do not invalidate their own audit.",
+          "symbols": [
+            "scoreTrustFit",
+            "TrustFitCheckpoint"
+          ]
+        }
+      ],
       "date": "2026-12-03",
+      "version": "0.17.0"
+    },
+    {
       "changes": [
         {
           "kind": "fixed",
@@ -21,11 +84,11 @@
             "scoreTrustFit"
           ]
         }
-      ]
+      ],
+      "date": "2026-12-03",
+      "version": "0.16.4"
     },
     {
-      "version": "0.16.3",
-      "date": "2026-12-03",
       "changes": [
         {
           "kind": "fixed",
@@ -34,11 +97,11 @@
             "scoreTrustFit"
           ]
         }
-      ]
+      ],
+      "date": "2026-12-03",
+      "version": "0.16.3"
     },
     {
-      "version": "0.16.2",
-      "date": "2026-12-03",
       "changes": [
         {
           "kind": "fixed",
@@ -48,11 +111,11 @@
             "TrustFitCheckpoint"
           ]
         }
-      ]
+      ],
+      "date": "2026-12-03",
+      "version": "0.16.2"
     },
     {
-      "version": "0.16.1",
-      "date": "2026-12-03",
       "changes": [
         {
           "kind": "fixed",
@@ -77,11 +140,11 @@
             "TrustFitCheckpoint"
           ]
         }
-      ]
+      ],
+      "date": "2026-12-03",
+      "version": "0.16.1"
     },
     {
-      "version": "0.16.0",
-      "date": "2026-12-03",
       "changes": [
         {
           "kind": "fixed",
@@ -106,11 +169,11 @@
             "RelationshipClassification"
           ]
         }
-      ]
+      ],
+      "date": "2026-12-03",
+      "version": "0.16.0"
     },
     {
-      "version": "0.15.1",
-      "date": "2026-12-03",
       "changes": [
         {
           "kind": "fixed",
@@ -119,11 +182,11 @@
             "scoreTrustFit"
           ]
         }
-      ]
+      ],
+      "date": "2026-12-03",
+      "version": "0.15.1"
     },
     {
-      "version": "0.15.0",
-      "date": "2026-12-03",
       "changes": [
         {
           "kind": "changed",
@@ -151,11 +214,11 @@
             "TrustFitReview"
           ]
         }
-      ]
+      ],
+      "date": "2026-12-03",
+      "version": "0.15.0"
     },
     {
-      "version": "0.14.1",
-      "date": "2026-12-03",
       "changes": [
         {
           "kind": "fixed",
@@ -164,11 +227,11 @@
             "scoreTrustFit"
           ]
         }
-      ]
+      ],
+      "date": "2026-12-03",
+      "version": "0.14.1"
     },
     {
-      "version": "0.14.0",
-      "date": "2026-12-03",
       "changes": [
         {
           "kind": "changed",
@@ -180,11 +243,11 @@
             "TrustFitPartner"
           ]
         }
-      ]
+      ],
+      "date": "2026-12-03",
+      "version": "0.14.0"
     },
     {
-      "version": "0.13.0",
-      "date": "2026-12-03",
       "changes": [
         {
           "kind": "changed",
@@ -195,7 +258,9 @@
             "TrustFitResult"
           ]
         }
-      ]
+      ],
+      "date": "2026-12-03",
+      "version": "0.13.0"
     },
     {
       "changes": [

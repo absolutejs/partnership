@@ -189,8 +189,33 @@ attaches the original passage text rather than asking the model to reproduce it.
 those fields are null but **must not be described as genuine missing evidence**.
 Use `review.rejected` for failure diagnostics and `review.assessments` for approved
 findings. Other approved fields survive an unsuccessful correction. The default
-initial assessment and independent review use Sonnet 4.6; there is at most one
-correction pass. Hosts must budget for generation and review.
+initial assessment uses Sonnet 4.6; independent review and corrections use Opus
+4.8, with at most two correction passes. Corrections and reviews request only
+pending fields. Hosts must budget for generation and review.
+
+New generation includes `prediction` metadata only for receptiveness, where it
+records confidence, proposed benefit, member contribution and assumptions. Other
+fields keep their concise reason and source citations. Historical drafts may
+contain prediction metadata on other fields; valid independently reviewed text
+remains intact with its audit and checkpoint. A correction uses the smaller new
+schema only for rejected fields. Original source passages and rejected diagnostic
+drafts remain available.
+
+`review.audits` retains each field's partner-fact, member-fact, inference and
+condition checks, plus exact-span audits of risky ownership, credentials, interest
+and customer-access claims. The reviewer selects field-specific assessment span
+IDs and supplied source/member reference IDs; the package attaches their original
+text, so audit quotes are not model transcriptions. Unsupported or cross-field
+IDs fail validation. Accurate denials, unsettled terms and correctly labeled
+member proposals do not require repeated positive-assertion audits. Commercial-term and qualification claims bind exact
+source excerpts, distinguishing permission to propose from an offer or agreement;
+member-attributed subscriber properties bind the actual member field. Partner
+capability remains separate from the member's experience or unmet conditions.
+A failed check rejects that field even when the
+reviewer's overall flag approves it. Supply `member.ownedAudience` or
+`member.audienceSize` for actual member-reported reach; a target niche or proposed
+offer does not establish audience ownership. Estimates remain conditional model
+judgments, not calibrated probabilities or confirmed interest.
 
 For durable paid work, pass `{state, save}` as the third argument and persist every
 checkpoint before proceeding. A successful draft is saved before review. A retry
@@ -198,3 +223,17 @@ with identical inputs resumes the unfinished stage; changed evidence, member
 requirements or rubric invalidate the saved assessment. Checkpoint write failures
 stop the operation. No unreviewed score is returned after an initial review failure;
 `TrustFitReviewError.draft` retains the diagnostic draft.
+
+A completed partial checkpoint is cached by default. Only an explicit user retry
+should set `retryRejected: true`; this starts a new bounded correction attempt for
+rejected fields while preserving approved fields. Do not automatically loop this
+option. Structurally invalid retained state raises `TrustFitCheckpointError`
+before spending; preserve the state for diagnosis. Restored approvals are checked
+against current evidence and audit requirements. If a checkpoint write fails,
+`TrustFitCheckpointWriteError` preserves the original `cause` and attempted
+`checkpoint` snapshot with `persisted: false`; record it as diagnostic recovery
+material, never as proof of a successful save. `TrustFitReviewError.cause` retains
+provider diagnostics when review fails. Exact supported legacy inputs
+reuse their paid draft through fresh review, not their old approvals. Hosts must
+protect their checkpoint store and compare the actual member/source input again
+when persisting results; the package cannot lock host database rows.

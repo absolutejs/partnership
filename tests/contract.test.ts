@@ -1,3 +1,5 @@
+import {validateTrustFitFixture} from './trustFitAuditFixture';
+import {passingChecks} from './trustFitAuditFixture';
 import { describe, expect, test } from "bun:test";
 import {
   analyzeCompetitor,
@@ -29,7 +31,7 @@ const stub = (object: unknown) => {
     const fields = ['audienceOverlap','capability','credibility','mutualValue','yourFit','theirReceptiveness'] as const;
     const old = object as Record<string, unknown>;
     const mapped = request.toolName === 'trust_fit_score' ? Object.fromEntries(fields.map(field => [field,{score:old[field]??null,basis:old[field]==null?'insufficient_evidence':({audienceOverlap:'audience_commonality',capability:'relevant_delivery',credibility:'identity_evidence',mutualValue:'two_sided_incentive',yourFit:'offer_alignment',theirReceptiveness:'commercial_incentive'}[field]),citations:old[field]==null?[]:['source-0-passage-0'],reason:field==='yourFit'?old.whyYou:field==='theirReceptiveness'?old.whyThem:old.whyFit}])) : object;
-    return { object: (request.toolName === "trust_fit_review" ? Object.fromEntries(fields.map(field=>[field,{supported:true,issues:[]}])) : mapped) as never };
+    return { object: (request.toolName === "trust_fit_review" ? Object.fromEntries(fields.map(field=>[field,{supported:true,issues:[],checks:passingChecks(),claims:[]}])) : mapped) as never };
   };
 
   return { calls, generateObject };

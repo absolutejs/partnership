@@ -1,0 +1,50 @@
+{
+  "assessment": {
+    "score": 0.75,
+    "reason": "Timing Example states it sells paid training to race directors and invites event organizers to book timing demonstrations, matching your stated target niche of race directors and athletics event organizers, so the partner's served customer composition overlaps the market you want; however, the partner serving these customers does not grant you access to them absent their permission and an agreed role, and your niche describes a desired market rather than an audience you own or can deliver.",
+    "basis": "audience_commonality",
+    "citations": [
+      "source-0-passage-0"
+    ]
+  },
+  "audit": {
+    "supported": true,
+    "issues": [],
+    "checks": {
+      "partnerFacts": {
+        "supported": true,
+        "explanation": "Source-0-passage-0 confirms Timing Example sells paid training to race directors and invites event organizers to book timing demonstrations, identifying its served customer composition; the reason does not upgrade sales into partnership interest or permission."
+      },
+      "memberFacts": {
+        "supported": true,
+        "explanation": "Member.niche (race directors and athletics event organizers) is correctly described as a desired market, not an owned or deliverable audience."
+      },
+      "inference": {
+        "supported": true,
+        "explanation": "Audience/customer commonality is inferred from matching the partner's served customers to the member's target market, with no unsupported premise presented as fact."
+      },
+      "conditions": {
+        "supported": true,
+        "explanation": "Access to partner customers is explicitly conditioned on permission and an agreed role; no irrelevant demographic subset is treated as a mismatch."
+      }
+    },
+    "claims": [
+      {
+        "kind": "customerAccess",
+        "quote": "the partner serving these customers does not grant you access to them absent their permission and an agreed role",
+        "mode": "conditional",
+        "supported": true,
+        "reference": "source-0-passage-0",
+        "explanation": "Access to the partner's customers is correctly stated as conditional on permission and an agreed role, not asserted as granted."
+      },
+      {
+        "kind": "memberAudience",
+        "quote": "your niche describes a desired market rather than an audience you own or can deliver",
+        "mode": "conditional",
+        "supported": true,
+        "reference": "member.niche",
+        "explanation": "Correctly clarifies the member's niche is a desired market, not an owned or deliverable audience."
+      }
+    ]
+  }
+}

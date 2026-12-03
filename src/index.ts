@@ -9,6 +9,8 @@ export type {
 export {
   scoreTrustFit,
   TrustFitReviewError,
+  TrustFitCheckpointError,
+  TrustFitCheckpointWriteError,
   type TrustFitDimensions,
   type TrustFitInput,
   type TrustFitMember,
