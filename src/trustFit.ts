@@ -37,7 +37,7 @@ const evidenceIndex = (evidence: unknown) => {
   visit(evidence, typeof evidence === "string");
   return [...new Set(texts)].flatMap((text, sourceIndex) => text.split(/\n\s*\n/).filter(part => part.trim()).map((part, index) => ({ id: `source-${sourceIndex}-passage-${index}`, text: part })));
 };
-const evidenceIssues = (field: ScoreField, assessment: z.infer<typeof AssessmentSchema>, sources: ReturnType<typeof evidenceIndex>) => {
+const evidenceIssues = (field: ScoreField, assessment: z.infer<typeof AssessmentSchema>, sources: ReturnType<typeof evidenceIndex>, input: TrustFitInput) => {
   const issues: string[] = [];
   if (assessment.score === null && assessment.basis !== "insufficient_evidence") issues.push("A null score must explicitly identify insufficient evidence for this dimension.");
   if (assessment.score !== null && !ALLOWED_BASIS[field].includes(assessment.basis)) issues.push(`Numeric ${field} requires one of: ${ALLOWED_BASIS[field].join(", ")}.`);
@@ -45,6 +45,11 @@ const evidenceIssues = (field: ScoreField, assessment: z.infer<typeof Assessment
   if (field === "theirReceptiveness" && assessment.score !== null) {
     if (!assessment.prediction) issues.push("Receptiveness estimates require the inferred partner benefit, member contribution, assumptions and confidence.");
     if (assessment.prediction?.confidence === "high" && assessment.basis !== "expressed_interest") issues.push("Indirect commercial incentives cannot establish high-confidence receptiveness.");
+  }
+  const demographicTerms = /\b(women|men|female|male|gender|race|racial|ethnicity|ethnic)\b/i;
+  const requestedDemographic = demographicTerms.test([input.member.niche, input.member.offer, input.member.targetPartner].filter(Boolean).join(" "));
+  if (assessment.score !== null && field !== "credibility" && !requestedDemographic && demographicTerms.test(JSON.stringify({ reason: assessment.reason, prediction: assessment.prediction }))) {
+    issues.push("Do not use demographic categories to score this pairing: the member did not request demographic targeting. Remove the demographic comparison and any inferred company size, revenue tier or maturity; assess the evidenced business offer and proposed contribution instead.");
   }
   for (const sourceId of assessment.citations) {
     if (!sources.some(source => source.id === sourceId)) issues.push(`Citation ${sourceId} does not identify a supplied partner source passage.`);
@@ -74,7 +79,7 @@ export type TrustFitCheckpoint = {
   approved: Partial<Draft>;
   rejected: TrustFitReview["rejected"];
 };
-export type TrustFitPersistence = { state?: unknown; save: (state: TrustFitCheckpoint) => Promise<void> };
+export type TrustFitPersistence = { state?: unknown; /** Untrusted retained generation, revalidated and independently reviewed before use. */ draft?: unknown; save: (state: TrustFitCheckpoint) => Promise<void> };
 const CheckpointSchema = z.object({ inputHash: z.string(), pass: z.number().int().min(0).max(MAX_REVIEW_PASSES), phase: z.enum(["generate", "review", "complete"]), draft: TrustFitSchema.optional(), approved: TrustFitSchema.partial(), rejected: z.array(z.object({ field: z.enum(FIELDS), issues: z.array(z.string()), draft: AssessmentSchema.optional() })) });
 class CheckpointWriteError extends Error { constructor(cause: unknown) { super("Partnership scoring checkpoint could not be saved", { cause }); } }
 
@@ -176,10 +181,11 @@ export const scoreTrustFit = async (
     },
   });
 
-  const inputHash = createHash("sha256").update(JSON.stringify({ payload, rubric: TRUST_FIT_RUBRIC, schema: z.toJSONSchema(TrustFitSchema), model: ctx.model ?? DEFAULT_MODEL, reviewModel: ctx.model ?? DEFAULT_REVIEW_MODEL, checkpointVersion: 3 })).digest("hex");
+  const inputHash = createHash("sha256").update(JSON.stringify({ payload, rubric: TRUST_FIT_RUBRIC, schema: z.toJSONSchema(TrustFitSchema), model: ctx.model ?? DEFAULT_MODEL, reviewModel: ctx.model ?? DEFAULT_REVIEW_MODEL, checkpointVersion: 4 })).digest("hex");
   const decoded = CheckpointSchema.safeParse(persistence?.state);
   const resumed = decoded.success && decoded.data.inputHash === inputHash ? decoded.data : undefined;
-  let parsed: Draft | undefined = resumed?.draft;
+  const seed = !resumed && persistence?.draft !== undefined ? TrustFitSchema.parse(persistence.draft) : undefined;
+  let parsed: Draft | undefined = resumed?.draft ?? seed;
   const approved: Partial<Draft> = resumed?.approved ?? {};
   let rejected: TrustFitReview["rejected"] = resumed?.rejected ?? [];
   const checkpoint = async (pass: number, phase: TrustFitCheckpoint["phase"]) => {
@@ -189,7 +195,7 @@ export const scoreTrustFit = async (
   };
   for (let pass = resumed?.phase === "complete" ? MAX_REVIEW_PASSES : resumed?.pass ?? 0; pass < MAX_REVIEW_PASSES; pass++) {
     try {
-    if (!(resumed?.phase === "review" && resumed.pass === pass && parsed)) {
+    if (!(resumed?.phase === "review" && resumed.pass === pass && parsed) && !(seed && pass === 0)) {
     const { object } = await ctx.generateObject({
       feature: "trustFit", maxTokens: 4000,
       messages: [{ content: payload, role: "user" }, ...(parsed ? [{ content: JSON.stringify({ previousDraft: parsed, approvedFields: Object.keys(approved), requiredCorrections: rejected }), role: "user" as const }] : [])],
@@ -203,6 +209,7 @@ export const scoreTrustFit = async (
     await checkpoint(pass, "review");
     }
     if (!parsed) throw Error("Scoring review draft missing");
+    if (seed && pass === 0) await checkpoint(pass, "review");
     const pending = FIELDS.filter(field => !approved[field]);
     const { object: review } = await ctx.generateObject({
       feature: "trustFitReview", maxTokens: 2400,
@@ -216,7 +223,7 @@ export const scoreTrustFit = async (
     rejected = [];
     for (const field of pending) {
       const check = audited[field];
-      const issues = [...evidenceIssues(field, parsed[field], sources), ...check.issues];
+      const issues = [...evidenceIssues(field, parsed[field], sources, input), ...check.issues];
       if (check.supported && issues.length === 0) approved[field] = parsed[field];
       else rejected.push({ field, draft: parsed[field], issues: issues.length ? issues : ["Independent evidence review rejected this assessment."] });
     }

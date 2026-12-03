@@ -106,3 +106,15 @@ test('second targeted correction preserves approved dimensions and checkpoints a
  const ctx:PartnershipContext={generateObject:async request=>{if(request.toolName==='trust_fit_score')generations++;const d=draft();if(generations>1)d.credibility.score=0.1;return{object:request.validate!(request.toolName==='trust_fit_review'?review(generations<3?['yourFit']:[]):d)}}};
  const result=await scoreTrustFit({member:{},partner:{evidence}},ctx,{save:async state=>{checkpoints.push(structuredClone(state))}});expect(generations).toBe(3);expect(result.review?.status).toBe('approved');expect(result.dimensions.credibility).toBe(0.7);expect(checkpoints.at(-1)).toMatchObject({pass:3,phase:'complete'});
 });
+
+test('a reviewer cannot approve demographic business-size proxies absent explicit member targeting',async()=>{
+ const ctx:PartnershipContext={generateObject:async request=>{const d=draft();d.yourFit.reason='Their women-focused business is a lower-revenue audience than these founders.';return{object:request.validate!(request.toolName==='trust_fit_review'?review():d)}}};const result=await scoreTrustFit({member:{niche:'Founders'},partner:{evidence}},ctx);expect(result.yourFit).toBeNull();expect(result.review?.rejected.some(r=>r.issues.some(i=>i.includes('demographic')))).toBe(true);
+});
+test('retained untrusted draft is reviewed before any generation and invalid drafts cannot reach providers',async()=>{
+ const calls:string[]=[];const ctx:PartnershipContext={generateObject:async request=>{calls.push(request.toolName);return{object:request.validate!(request.toolName==='trust_fit_review'?review():draft())}}};
+ const result=await scoreTrustFit({member:{},partner:{evidence}},ctx,{draft:draft(),save:async()=>{}});expect(result.yourFit).toBe(0.4);expect(calls).toEqual(['trust_fit_review']);
+ await expect(scoreTrustFit({member:{},partner:{evidence}},ctx,{draft:{yourFit:1},save:async()=>{}})).rejects.toThrow();expect(calls).toEqual(['trust_fit_review']);
+});
+test('untrusted retained draft never carries previous approvals past current runtime evidence checks',async()=>{
+ const d=draft();d.yourFit.citations=['fabricated'];const ctx:PartnershipContext={generateObject:async request=>({object:request.validate!(request.toolName==='trust_fit_review'?review():d)})};const result=await scoreTrustFit({member:{},partner:{evidence}},ctx,{draft:d,save:async()=>{}});expect(result.yourFit).toBeNull();expect(result.review?.status).toBe('partial');
+});

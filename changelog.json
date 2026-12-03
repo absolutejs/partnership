@@ -3,6 +3,27 @@
   "name": "@absolutejs/partnership",
   "releases": [
     {
+      "version": "0.16.4",
+      "date": "2026-12-03",
+      "changes": [
+        {
+          "kind": "fixed",
+          "summary": "Reject numeric business compatibility or interest reasoning that introduces demographic targeting absent from the member offer, niche or target partner. This prevents demographic categories being used as unsupported revenue-tier or business-size proxies even when a model reviewer approves.",
+          "symbols": [
+            "scoreTrustFit"
+          ]
+        },
+        {
+          "kind": "added",
+          "summary": "TrustFitPersistence.draft accepts an untrusted retained generation for fresh schema validation and independent review under current rules, avoiding duplicate generation without trusting old approvals.",
+          "symbols": [
+            "TrustFitPersistence",
+            "scoreTrustFit"
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.16.3",
       "date": "2026-12-03",
       "changes": [
