@@ -237,3 +237,5 @@ provider diagnostics when review fails. Exact supported legacy inputs
 reuse their paid draft through fresh review, not their old approvals. Hosts must
 protect their checkpoint store and compare the actual member/source input again
 when persisting results; the package cannot lock host database rows.
+
+Partial results can include `review.interruption` with the failed stage, name, message and original cause. Record this in server diagnostics; do not render provider errors directly to users. Approved fields and retained drafts remain available. Audit taxonomy distinguishes `memberTarget` (stated targeting) from `memberAudience` (owned reach); a taxonomy-only mistake gets a bounded re-review without purchasing a new generation. Testimonials are not representative customer distributions, and an unmeasured customer ARR is not an evidenced mismatch.

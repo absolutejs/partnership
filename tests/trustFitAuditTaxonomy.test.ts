@@ -31,3 +31,22 @@ test('conditional-mode member taxonomy cannot mislabel partner evidence indefini
  const ctx:PartnershipContext={generateObject:async request=>{calls.push(request.toolName);if(request.toolName!=='trust_fit_review')return{object:request.validate!(d)};const r=review();r.yourFit.claims=[{kind:'memberExpertise',spanId:'yourFit.reason',mode:'conditional',supported:true,reference:'source-0-passage-0',explanation:'Still wrongly labeled.'}];return{object:request.validate!(r)}}};
  const result=await scoreTrustFit(input,ctx);expect(result.yourFit).toBeNull();expect(calls).toEqual(['trust_fit_score','trust_fit_review','trust_fit_review','trust_fit_review']);
 });
+test('target-market audit taxonomy is repaired without regenerating the paid assessment',async()=>{
+ const d=draft();d.audienceOverlap={score:0.7,reason:'The partner serves the small-business roles in your stated target niche; owned reach is unassessed.',basis:'audience_commonality',citations:['source-0-passage-0']};let reviews=0;const calls:string[]=[];
+ const ctx:PartnershipContext={generateObject:async request=>{calls.push(request.toolName);if(request.toolName!=='trust_fit_review')return{object:request.validate!(d)};const r=review();r.audienceOverlap.claims=[{kind:++reviews===1?'memberAudience':'memberTarget',spanId:'audienceOverlap.reason',mode:'asserted',supported:true,reference:'member.niche',explanation:'This is desired targeting, not owned reach.'}];return{object:request.validate!(r)}}};
+ const result=await scoreTrustFit(input,ctx);expect(result.dimensions.audienceOverlap).toBe(0.7);expect(calls).toEqual(['trust_fit_score','trust_fit_review','trust_fit_review']);expect(result.review?.audits?.audienceOverlap?.claims[0]?.kind).toBe('memberTarget');
+});
+test('memberTarget label cannot launder a genuine owned audience assertion',async()=>{
+ const d=draft();d.audienceOverlap={score:0.7,reason:'Your own audience supplies the partner with customers.',basis:'audience_commonality',citations:['source-0-passage-0']};
+ const ctx:PartnershipContext={generateObject:async request=>{if(request.toolName!=='trust_fit_review')return{object:request.validate!(d)};const r=review();r.audienceOverlap.claims=[{kind:'memberTarget',spanId:'audienceOverlap.reason',mode:'asserted',supported:true,reference:'member.niche',explanation:'Mistaken approval.'}];return{object:request.validate!(r)}}};
+ const result=await scoreTrustFit(input,ctx);expect(result.dimensions.audienceOverlap).toBeNull();expect(result.review?.rejected.find(r=>r.field==='audienceOverlap')?.issues.join(' ')).toContain('memberAudience');
+});
+test('partial admission failure preserves original provider diagnostics and approved fields',async()=>{
+ const d=draft();let reviews=0;const cause=Object.assign(new Error('Reservation exceeds remaining budget'),{name:'CreditReservationError',requestId:'request-test'});
+ const ctx:PartnershipContext={generateObject:async request=>{if(request.toolName!=='trust_fit_review')return{object:request.validate!(d)};if(++reviews>1)throw cause;const r=review();r.yourFit.supported=false;r.yourFit.issues=['Correct unsupported claim.'];return{object:request.validate!(r)}}};
+ const result=await scoreTrustFit(input,ctx);expect(result.review?.status).toBe('partial');expect(result.dimensions.capability).toBe(0.55);expect(result.review?.interruption).toMatchObject({stage:'review',name:'CreditReservationError',message:cause.message});expect(result.review?.interruption?.cause).toBe(cause);
+});
+test('generation and review both receive population scope and complete target criteria rules',async()=>{
+ const seen:string[]=[];const ctx:PartnershipContext={generateObject:async request=>{seen.push(request.systemPrompt!);return{object:request.validate!(request.toolName==='trust_fit_review'?review():draft())}}};
+ await scoreTrustFit(input,ctx);expect(seen).toHaveLength(2);for(const prompt of seen){expect(prompt).toContain('not a representative sample or customer distribution');expect(prompt).toContain('a founder ARR qualifier does not automatically restrict operators');expect(prompt).toContain('Such unknowns cannot be used as established mismatch');}
+});

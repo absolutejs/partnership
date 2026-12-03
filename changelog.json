@@ -62,6 +62,15 @@
             "scoreTrustFit",
             "TrustFitCheckpoint"
           ]
+        },
+        {
+          "kind": "fixed",
+          "summary": "Separate stated member targets from owned audience audits, retry taxonomy-only defects without regenerating paid drafts, and reject population or ARR assumptions from sparse testimonials in the scoring rubric. Preserve the original provider/admission cause on partial result interruption diagnostics.",
+          "symbols": [
+            "scoreTrustFit",
+            "TrustFitReview",
+            "TRUST_FIT_RUBRIC"
+          ]
         }
       ],
       "date": "2026-12-03",
