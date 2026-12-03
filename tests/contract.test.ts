@@ -65,7 +65,7 @@ describe("scoreTrustFit", () => {
 
     expect(calls[0]?.toolName).toBe("trust_fit_score");
     expect(calls[0]?.feature).toBe("trustFit");
-    expect(calls[0]?.model).toBe("claude-sonnet-4-6");
+    expect(calls[0]?.model).toBe("claude-sonnet-5-5");
     expect(typeof calls[0]?.schema).toBe("object");
     // The serialized payload carries member, partner, and the prior scores.
     const payload = JSON.parse(calls[0]?.messages[0]?.content ?? "{}");

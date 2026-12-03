@@ -154,3 +154,5 @@ export { summarizeMatchQuality, type MatchDecisionBin, MATCH_FEEDBACK_OPTIONS, M
 export { assessPartnerEligibility, partnerEligibilityDecision, type PartnerEligibilityInput, type PartnerEligibilityAssessment } from "./partnerEligibility";
 
 export { RECEPTIVENESS_RUBRIC } from "./receptiveness";
+
+export { TRUST_FIT_RUBRIC } from "./trustFit";

@@ -90,3 +90,13 @@ test('direct interest and supported zero are valid and completed checkpoints ret
  const input={member:{offer:'Education'},partner:{evidence:{text:'We decline this educational collaboration.'}}};const persistence={get state(){return state},save:async(next:unknown)=>{state=next}};
  const first=await scoreTrustFit(input,ctx,persistence);const again=await scoreTrustFit(input,ctx,persistence);expect(first.theirReceptiveness).toBe(0);expect(again).toEqual(first);expect(calls).toBe(2);
 });
+
+test('prior generated refusals are not fed back as partner evidence or scoring constraints',async()=>{
+ const ctx:PartnershipContext={generateObject:async request=>{expect(request.messages[0].content).not.toContain('POISONED_PRIOR_REASON');expect(request.systemPrompt).toContain('An unverified requirement is not a failed requirement');expect(request.systemPrompt).toContain('Null audienceOverlap or mutualValue must not automatically veto receptiveness');return{object:request.validate!(request.toolName==='trust_fit_review'?review():draft())}}};
+ await scoreTrustFit({member:{offer:'Founder education'},partner:{evidence,reasoning:{matchRationale:'POISONED_PRIOR_REASON'}}},ctx);
+});
+
+test('default review uses a stronger model and explicit host model overrides are preserved',async()=>{
+ const models:string[]=[];const ctx:PartnershipContext={generateObject:async request=>{models.push(request.model);return{object:request.validate!(request.toolName==='trust_fit_review'?review():draft())}}};
+ const input={member:{},partner:{evidence}};await scoreTrustFit(input,ctx);expect(models).toEqual(['claude-sonnet-5-5','claude-opus-5-5']);models.length=0;await scoreTrustFit(input,{...ctx,model:'host-model'});expect(models).toEqual(['host-model','host-model']);
+});

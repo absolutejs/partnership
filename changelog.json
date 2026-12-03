@@ -3,6 +3,35 @@
   "name": "@absolutejs/partnership",
   "releases": [
     {
+      "version": "0.16.1",
+      "date": "2026-12-03",
+      "changes": [
+        {
+          "kind": "fixed",
+          "summary": "Keep unknown partner distribution separate from inferred benefits of member-provided exposure; reject invented promotional motives, audience units and customer-segment exclusions. Exclude prior generated reasoning from scoring inputs to avoid anchoring a new assessment on rejected claims.",
+          "symbols": [
+            "scoreTrustFit",
+            "RECEPTIVENESS_RUBRIC"
+          ]
+        },
+        {
+          "kind": "added",
+          "summary": "Expose the complete shared Trust & Fit rubric for host audits to use the same field semantics and unknown-handling rules as generation and review.",
+          "symbols": [
+            "TRUST_FIT_RUBRIC"
+          ]
+        },
+        {
+          "kind": "changed",
+          "summary": "Use Sonnet 5.5 for generation and Opus 5.5 for independent review and correction; retain explicit context model overrides and include the review model in checkpoint fingerprints.",
+          "symbols": [
+            "scoreTrustFit",
+            "TrustFitCheckpoint"
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.16.0",
       "date": "2026-12-03",
       "changes": [
