@@ -1,0 +1,44 @@
+{
+  "assessment": {
+    "score": 0.55,
+    "reason": "The partner Audience Condition Example states it sells bookkeeping courses, publishes practical lessons for small-business owners, and supplies the instructor and event platform for co-hosted workshops (source-0-passage-0), which is directly relevant delivery evidence for the instructional and platform side of this workshop; this is a self-stated commercial claim without independent verification of past workshop production.",
+    "basis": "relevant_delivery",
+    "citations": [
+      "source-0-passage-0"
+    ]
+  },
+  "audit": {
+    "supported": true,
+    "issues": [],
+    "checks": {
+      "partnerFacts": {
+        "supported": true,
+        "explanation": "The source states Audience Condition Example sells bookkeeping courses, publishes practical lessons, and supplies the instructor and event platform for co-hosted workshops (source-0-passage-0). The reason accurately reflects these as self-stated commercial claims without upgrading them to independently verified past workshop production."
+      },
+      "memberFacts": {
+        "supported": true,
+        "explanation": "No member capability is asserted in this field; the member's limitations (no prior workshop delivery, no audience) are correctly kept out of the partner capability assessment."
+      },
+      "inference": {
+        "supported": true,
+        "explanation": "The reason labels the delivery evidence as self-stated and relevant to the instructional/platform side only, explicitly noting no independent verification of past workshop production \u2014 a properly qualified inference."
+      },
+      "conditions": {
+        "supported": true,
+        "explanation": "The attendee-bringing requirement is a member-side prerequisite handled in fit/receptiveness; it is not conflated into partner capability here, and no unmet condition is misapplied to the partner."
+      }
+    },
+    "claims": [
+      {
+        "kind": "memberExpertise",
+        "mode": "asserted",
+        "supported": true,
+        "reference": "source-0-passage-0",
+        "explanation": "The reason asserts the partner supplies the instructor and event platform, which is directly supported by the source as the partner's self-stated offer.",
+        "spanId": "capability.reason",
+        "quote": "The partner Audience Condition Example states it sells bookkeeping courses, publishes practical lessons for small-business owners, and supplies the instructor and event platform for co-hosted workshops (source-0-passage-0), which is directly relevant delivery evidence for the instructional and platform side of this workshop; this is a self-stated commercial claim without independent verification of past workshop production.",
+        "evidenceQuote": "Audience Condition Example sells bookkeeping courses and publishes practical lessons for small-business owners. We consider outside workshop co-hosts only when they commit to bringing at least 100 registered attendees; we supply the instructor and event platform. We have not waived that requirement."
+      }
+    ]
+  }
+}
