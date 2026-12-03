@@ -3,6 +3,20 @@
   "name": "@absolutejs/partnership",
   "releases": [
     {
+      "version": "0.16.2",
+      "date": "2026-12-03",
+      "changes": [
+        {
+          "kind": "fixed",
+          "summary": "Allow a second targeted correction after independent review, retaining approved fields and durable checkpoints throughout. Review issues must identify actionable defects rather than praise or stylistic suggestions; corrections must remove rejected factual claims.",
+          "symbols": [
+            "scoreTrustFit",
+            "TrustFitCheckpoint"
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.16.1",
       "date": "2026-12-03",
       "changes": [

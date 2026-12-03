@@ -5,6 +5,7 @@ import type { PartnershipContext } from "./ai";
 
 const DEFAULT_MODEL = "claude-sonnet-5-5";
 const DEFAULT_REVIEW_MODEL = "claude-opus-5-5";
+const MAX_REVIEW_PASSES = 3;
 const FIELDS = ["audienceOverlap", "capability", "credibility", "mutualValue", "yourFit", "theirReceptiveness"] as const;
 type ScoreField = typeof FIELDS[number];
 const AssessmentSchema = z.object({
@@ -74,7 +75,7 @@ export type TrustFitCheckpoint = {
   rejected: TrustFitReview["rejected"];
 };
 export type TrustFitPersistence = { state?: unknown; save: (state: TrustFitCheckpoint) => Promise<void> };
-const CheckpointSchema = z.object({ inputHash: z.string(), pass: z.number().int().min(0).max(2), phase: z.enum(["generate", "review", "complete"]), draft: TrustFitSchema.optional(), approved: TrustFitSchema.partial(), rejected: z.array(z.object({ field: z.enum(FIELDS), issues: z.array(z.string()), draft: AssessmentSchema.optional() })) });
+const CheckpointSchema = z.object({ inputHash: z.string(), pass: z.number().int().min(0).max(MAX_REVIEW_PASSES), phase: z.enum(["generate", "review", "complete"]), draft: TrustFitSchema.optional(), approved: TrustFitSchema.partial(), rejected: z.array(z.object({ field: z.enum(FIELDS), issues: z.array(z.string()), draft: AssessmentSchema.optional() })) });
 class CheckpointWriteError extends Error { constructor(cause: unknown) { super("Partnership scoring checkpoint could not be saved", { cause }); } }
 
 /** No approved field was available; unapproved drafts are diagnostics only. */
@@ -175,7 +176,7 @@ export const scoreTrustFit = async (
     },
   });
 
-  const inputHash = createHash("sha256").update(JSON.stringify({ payload, rubric: TRUST_FIT_RUBRIC, schema: z.toJSONSchema(TrustFitSchema), model: ctx.model ?? DEFAULT_MODEL, reviewModel: ctx.model ?? DEFAULT_REVIEW_MODEL, checkpointVersion: 2 })).digest("hex");
+  const inputHash = createHash("sha256").update(JSON.stringify({ payload, rubric: TRUST_FIT_RUBRIC, schema: z.toJSONSchema(TrustFitSchema), model: ctx.model ?? DEFAULT_MODEL, reviewModel: ctx.model ?? DEFAULT_REVIEW_MODEL, checkpointVersion: 3 })).digest("hex");
   const decoded = CheckpointSchema.safeParse(persistence?.state);
   const resumed = decoded.success && decoded.data.inputHash === inputHash ? decoded.data : undefined;
   let parsed: Draft | undefined = resumed?.draft;
@@ -186,7 +187,7 @@ export const scoreTrustFit = async (
     try { await persistence.save(structuredClone({ inputHash, pass, phase, draft: parsed, approved, rejected })); }
     catch (error) { throw new CheckpointWriteError(error); }
   };
-  for (let pass = resumed?.phase === "complete" ? 2 : resumed?.pass ?? 0; pass < 2; pass++) {
+  for (let pass = resumed?.phase === "complete" ? MAX_REVIEW_PASSES : resumed?.pass ?? 0; pass < MAX_REVIEW_PASSES; pass++) {
     try {
     if (!(resumed?.phase === "review" && resumed.pass === pass && parsed)) {
     const { object } = await ctx.generateObject({
@@ -194,7 +195,7 @@ export const scoreTrustFit = async (
       messages: [{ content: payload, role: "user" }, ...(parsed ? [{ content: JSON.stringify({ previousDraft: parsed, approvedFields: Object.keys(approved), requiredCorrections: rejected }), role: "user" as const }] : [])],
       model: ctx.model ?? (pass === 0 ? DEFAULT_MODEL : DEFAULT_REVIEW_MODEL),
       schema: z.toJSONSchema(TrustFitSchema),
-      systemPrompt: `Generate six independent evidence-grounded assessments. ${TRUST_FIT_RUBRIC} Preserve already approved fields; correct only rejected fields. Address the member as you and the partner as they.`,
+      systemPrompt: `Generate six independent evidence-grounded assessments. ${TRUST_FIT_RUBRIC} Preserve already approved fields; correct only rejected fields. If correcting, remove the specific rejected factual claims; do not repeat them with a hedge. Do not replace an unsupported audience-size or revenue inference with another demographic inference. Keep each reason to one or two sentences; include detailed uncertainty in prediction.assumptions. Address the member as you and the partner as they.`,
       toolDescription: "Assess each partnership dimension separately with its own evidence and limitations.",
       toolName: "trust_fit_score", validate: raw => TrustFitSchema.parse(raw),
     });
@@ -207,7 +208,7 @@ export const scoreTrustFit = async (
       feature: "trustFitReview", maxTokens: 2400,
       messages: [{ content: JSON.stringify({ context: JSON.parse(payload), draft: parsed, fieldsToReview: pending }), role: "user" }],
       model: ctx.model ?? DEFAULT_REVIEW_MODEL, schema: z.toJSONSchema(TrustFitReviewSchema),
-      systemPrompt: `Independently fact-check each requested field and its reason using the same rubric as generation: ${TRUST_FIT_RUBRIC} Check that each selected passage actually supports the selected basis and numerical claim, not merely that the text exists. Audit the facts AND the inference separately: citations must support the partner premises, member input must support the proposed contribution, and the inferred benefit must be plausible and conditional. Do not require a source to state the inferred incentive or exact percentage. Challenge unjustified abstention: reject a null receptiveness assessment when its only basis is missing explicit interest, exact prior deal structure, or unknown terms despite a grounded plausible incentive. A null remains valid where the necessary premises are absent. Reject numeric receptiveness based only on contactability or generic profit-seeking, or contradictory reasoning that denies its own inferred incentive. Reject only factual overclaims, cross-party contamination, rubric violations or unsupported scores. Do not demand exact numerical calibration, a different stylistic explanation, new research for stated unknowns, or a score instead of justified abstention. Do not invent evidence in your critique. A defect in one field must not reject another field with an independently valid reason. For each field return supported=true and empty issues if acceptable; otherwise provide specific evidence-based corrections.`,
+      systemPrompt: `Independently fact-check each requested field and its reason using the same rubric as generation: ${TRUST_FIT_RUBRIC} Check that each selected passage actually supports the selected basis and numerical claim, not merely that the text exists. Audit the facts AND the inference separately: citations must support the partner premises, member input must support the proposed contribution, and the inferred benefit must be plausible and conditional. Do not require a source to state the inferred incentive or exact percentage. Challenge unjustified abstention: reject a null receptiveness assessment when its only basis is missing explicit interest, exact prior deal structure, or unknown terms despite a grounded plausible incentive. A null remains valid where the necessary premises are absent. Reject numeric receptiveness based only on contactability or generic profit-seeking, or contradictory reasoning that denies its own inferred incentive. Reject only factual overclaims, cross-party contamination, rubric violations or unsupported scores. Do not demand exact numerical calibration, a different stylistic explanation, new research for stated unknowns, or a score instead of justified abstention. Do not invent evidence in your critique. A defect in one field must not reject another field with an independently valid reason. Put only actionable factual or rubric defects in issues, never praise, stylistic preferences, suggested alternative numbers, or restatements of correct reasoning. Do not reject an estimate because a cited service description supports its commercial premise rather than explicitly advertising partnership appetite. For each field return supported=true and empty issues if acceptable; otherwise provide specific evidence-based corrections.`,
       toolDescription: "Independently audit each score and explanation without discarding unrelated supported fields.",
       toolName: "trust_fit_review", validate: raw => TrustFitReviewSchema.parse(raw),
     });
@@ -219,7 +220,7 @@ export const scoreTrustFit = async (
       if (check.supported && issues.length === 0) approved[field] = parsed[field];
       else rejected.push({ field, draft: parsed[field], issues: issues.length ? issues : ["Independent evidence review rejected this assessment."] });
     }
-    await checkpoint(pass + 1, !rejected.length || pass === 1 ? "complete" : "generate");
+    await checkpoint(pass + 1, !rejected.length || pass === MAX_REVIEW_PASSES - 1 ? "complete" : "generate");
     if (!rejected.length) break;
     } catch (error) {
       if (error instanceof CheckpointWriteError) throw error;

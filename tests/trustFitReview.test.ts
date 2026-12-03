@@ -18,7 +18,7 @@ test('one rejected score cannot discard independent approved scores or masquerad
 });
 test('all rejected fields fail closed instead of returning unapproved numerical drafts',async()=>{
  let calls=0;const ctx:PartnershipContext={generateObject:async request=>{calls++;return{object:request.validate!(request.toolName==='trust_fit_review'?review([...fields]):draft())}}};
- await expect(scoreTrustFit({member:{},partner:{evidence}},ctx)).rejects.toBeInstanceOf(TrustFitReviewError);expect(calls).toBe(4);
+ await expect(scoreTrustFit({member:{},partner:{evidence}},ctx)).rejects.toBeInstanceOf(TrustFitReviewError);expect(calls).toBe(6);
 });
 test('first review provider failure stops without exposing the draft',async()=>{
  let calls=0;const ctx:PartnershipContext={generateObject:async request=>{calls++;if(request.toolName==='trust_fit_review')throw Error('Review unavailable');return{object:request.validate!(draft())}}};
@@ -99,4 +99,10 @@ test('prior generated refusals are not fed back as partner evidence or scoring c
 test('default review uses a stronger model and explicit host model overrides are preserved',async()=>{
  const models:string[]=[];const ctx:PartnershipContext={generateObject:async request=>{models.push(request.model);return{object:request.validate!(request.toolName==='trust_fit_review'?review():draft())}}};
  const input={member:{},partner:{evidence}};await scoreTrustFit(input,ctx);expect(models).toEqual(['claude-sonnet-5-5','claude-opus-5-5']);models.length=0;await scoreTrustFit(input,{...ctx,model:'host-model'});expect(models).toEqual(['host-model','host-model']);
+});
+
+test('second targeted correction preserves approved dimensions and checkpoints all attempts',async()=>{
+ let generations=0;const checkpoints:unknown[]=[];
+ const ctx:PartnershipContext={generateObject:async request=>{if(request.toolName==='trust_fit_score')generations++;const d=draft();if(generations>1)d.credibility.score=0.1;return{object:request.validate!(request.toolName==='trust_fit_review'?review(generations<3?['yourFit']:[]):d)}}};
+ const result=await scoreTrustFit({member:{},partner:{evidence}},ctx,{save:async state=>{checkpoints.push(structuredClone(state))}});expect(generations).toBe(3);expect(result.review?.status).toBe('approved');expect(result.dimensions.credibility).toBe(0.7);expect(checkpoints.at(-1)).toMatchObject({pass:3,phase:'complete'});
 });
