@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { RECEPTIVENESS_RUBRIC } from "./receptiveness";
-import { clampDeep } from "./bounded";
 import type { PartnershipContext } from "./ai";
 
 const DEFAULT_MODEL = "claude-haiku-4-5-20251001";
@@ -22,9 +21,7 @@ const buildSchema = <T extends string>(
   relationshipTypes: readonly [T, ...T[]],
 ) =>
   z.object({
-    // Plain strings (no `.max()`) so a long name/strategy never REJECTS the
-    // whole classification; min(1) stays — we DO need a name. clampDeep bounds
-    // the lengths.
+    // Preserve complete validated names and strategy text.
     officialName: z.string().min(1),
     outServeStrategy: z.string().optional(),
     receptivenessScore: z.number().min(0).max(1).nullable(),
@@ -116,5 +113,5 @@ export const classifyRelationship = async <T extends string = RelationshipType>(
     validate: (raw) => schema.parse(raw),
   });
 
-  return clampDeep(object);
+  return object;
 };

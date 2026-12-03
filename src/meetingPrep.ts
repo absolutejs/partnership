@@ -1,14 +1,12 @@
 import { reviewResearchAnalysis } from "./researchReview";
 import { researchPromptData, type ResearchMetadata } from "./researchEvidence";
 import { z } from "zod";
-import { clampDeep } from "./bounded";
 import type { ResearchContext } from "./ai";
 
 const DEFAULT_MODEL = "claude-sonnet-4-6";
 const SYNTH_MAX_TOKENS = 1800;
 
-// Plain strings/arrays (no `.max()`) so a slightly-long field never REJECTS the
-// whole brief — the prompt guides lengths and clampDeep bounds the result.
+// Prompts guide length; preserve complete validated text and list entries.
 const PrepSchema = z.object({
   avoid: z.array(z.string()),
   objections: z.array(
@@ -138,7 +136,7 @@ export const generateMeetingPrep = async (
 
   // Clamp only the AI output; lastCall is passthrough input, left intact.
   return {
-    ...(await reviewResearchAnalysis(clampDeep(object), research, input, ctx)),
+    ...(await reviewResearchAnalysis(object, research, input, ctx)),
     lastCall: input.priorCall ?? undefined,
   };
 };

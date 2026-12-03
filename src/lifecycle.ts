@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { clampDeep } from "./bounded";
 import type { PartnershipContext } from "./ai";
 
 // The six post-signature lifecycle planners (Negotiation → Exit). They share a
@@ -13,9 +12,7 @@ import type { PartnershipContext } from "./ai";
 const DEFAULT_MODEL = "claude-sonnet-4-6";
 const SYNTH_MAX_TOKENS = 1800;
 
-// Plain strings/arrays (no `.max()`) so the schema round-trips to JSON Schema
-// and a slightly-long field or one extra item never REJECTS the whole plan —
-// the prompt guides the lengths/counts and clampDeep bounds the result.
+// Prompts guide length; preserve complete validated text and list entries.
 const list = () => z.array(z.string());
 const field = () => z.string();
 
@@ -70,8 +67,7 @@ const runPlanner = async <T>(
     validate: (raw) => spec.schema.parse(raw),
   });
 
-  // Bound the result (never reject) — the prompt guides lengths, this is the net.
-  return clampDeep(object);
+  return object;
 };
 
 const stamp = () => new Date().toISOString();

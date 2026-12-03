@@ -158,3 +158,6 @@ export { assessPartnerEligibility, partnerEligibilityDecision, type PartnerEligi
 export { RECEPTIVENESS_RUBRIC } from "./receptiveness";
 
 export { TRUST_FIT_RUBRIC } from "./trustFit";
+
+export { validateTrustFitReview, recordedPartnershipScore, partnershipScoreOverall } from "./assessment";
+export { transformOutreach, type OutreachChannel, type OutreachTransformInput, type OutreachTransformResult } from "./outreachTransform";

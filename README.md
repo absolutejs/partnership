@@ -245,3 +245,26 @@ Audience metric audits preserve the original member-reported quantity, bounds, u
 With `retryRejected: true`, a completed partial whose remaining failures are all audit-taxonomy issues starts a bounded review-only attempt against the retained draft. The retry boundary is saved before provider calls; previously approved fields remain unchanged. Ordinary factual corrections still regenerate only rejected fields. Changes to the scoring contract invalidate old approvals; retained drafts may be supplied explicitly for fresh review.
 
 Version 0.17.2 automatically recognizes an exact 0.17.0 fingerprint 12 checkpoint using its captured historical rubric and schemas. It reuses only the paid draft, reviews every field under the current contract, and trusts no old approvals. Changed member/source/model inputs do not qualify for automatic reuse.
+
+### Complete output and retained reviews
+
+Generated plans and research fields retain their complete validated strings and
+lists. Presentation limits belong in the consumer: never slice canonical facts,
+conditions, or saved list entries to fit a card.
+
+The browser-safe `@absolutejs/partnership/assessment` entry point exports
+`validateTrustFitReview`, `recordedPartnershipScore` and `partnershipScoreOverall`.
+The review check applies the same field bases and prediction requirements as live
+scoring, and requires all independent audit checks. It validates the retained
+contract; it does not prove source authenticity or semantic truth. Keep input
+revision checks and spending authorization in the host. A reviewed unknown is a
+completed assessment, not an instruction to buy another analysis.
+
+`transformOutreach(input, context)` handles channel/style changes and follow-ups
+through structured generation and a separate source-preservation review. Supply
+`followUp.sentMessage` only after verifying actual sent history. Rejected rewrites
+return an intact original or a conservative follow-up; unapproved candidates are
+separate diagnostic data. Interrupted generation/review throws so the host can
+retain its existing draft. Body targets generate warnings, never truncation.
+The function does not send messages or authorize spending. Review is model-based;
+applications must keep explicit draft approval and delivery controls.

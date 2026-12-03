@@ -1,3 +1,4 @@
+import { FIELDS, AssessmentSchema, ClaimReviewSchema, FieldReviewSchema, assessmentContractIssues, type ScoreField, type FieldReview } from "./assessment";
 import { z } from "zod";
 import fingerprint12Contract from "./trustFitFingerprint12.json";
 import { RECEPTIVENESS_RUBRIC } from "./receptiveness";
@@ -7,25 +8,6 @@ import type { PartnershipContext } from "./ai";
 const DEFAULT_MODEL = "claude-sonnet-4-6";
 const DEFAULT_REVIEW_MODEL = "claude-opus-4-8";
 const MAX_REVIEW_PASSES = 3;
-const FIELDS = ["audienceOverlap", "capability", "credibility", "mutualValue", "yourFit", "theirReceptiveness"] as const;
-type ScoreField = typeof FIELDS[number];
-const AssessmentSchema = z.object({
-  score: z.number().min(0).max(1).nullable(), reason: z.string().min(1),
-  basis: z.enum(["audience_commonality", "relevant_delivery", "identity_evidence", "two_sided_incentive", "offer_alignment", "commercial_incentive", "expressed_interest", "insufficient_evidence"]),
-  citations: z.array(z.string().min(1)),
-  prediction: z.object({
-    confidence: z.enum(["high", "medium", "low"]),
-    partnerBenefit: z.string().min(1),
-    memberContribution: z.string().min(1),
-    assumptions: z.array(z.string().min(1)).min(1),
-  }).optional(),
-});
-const ALLOWED_BASIS: Record<ScoreField, readonly string[]> = {
-  audienceOverlap: ["audience_commonality"], capability: ["relevant_delivery"],
-  credibility: ["identity_evidence"], mutualValue: ["two_sided_incentive"],
-  yourFit: ["offer_alignment", "audience_commonality"],
-  theirReceptiveness: ["commercial_incentive", "expressed_interest"],
-};
 /** Only explicit source text may support numeric scores; member criteria and
  * generated narratives never enter this evidence index. No source is truncated. */
 const evidenceIndex = (evidence: unknown) => {
@@ -274,13 +256,7 @@ const evidenceIssues = (field: ScoreField, assessment: z.infer<typeof Assessment
   if (field === "audienceOverlap" && assessment.score === null && /\b(?:match(?:es|ing)?|same|aligns?|overlaps?)\b/i.test(assessment.reason) && /\b(?:your|member's|member)\s+(?:stated |reported |target )?(?:niche|target|market)\b/i.test(assessment.reason) && /\b(?:owned|reachable|deliverable)\s+audience\b/i.test(assessment.reason)) issues.push("audienceOverlap: evidenced commonality with the member's stated target can support target-market overlap without a member-owned audience. Preserve that known comparison; keep owned reach separate.");
   if (field === "capability" && /\b(?:no|insufficient) evidence\b.{0,45}\byour (?:capability|ability|delivery experience)\b/i.test(assessment.reason)) issues.push("capability: this field assesses the prospective partner's delivery capability, not the member's experience. Keep any member limitation in pairing fit or receptiveness and evaluate the partner's sourced role.");
   if (field === "capability" && /^\s*your (?:capability|ability|delivery experience|credentials?)\b/i.test(assessment.reason)) issues.push("capability: evaluate the named prospective partner, not the member's capability or credentials.");
-  if (assessment.score === null && assessment.basis !== "insufficient_evidence") issues.push("A null score must explicitly identify insufficient evidence for this dimension.");
-  if (assessment.score !== null && !ALLOWED_BASIS[field].includes(assessment.basis)) issues.push(`Numeric ${field} requires one of: ${ALLOWED_BASIS[field].join(", ")}.`);
-  if (assessment.score !== null && !assessment.citations.length) issues.push("Numeric estimates require exact supporting source citations.");
-  if (field === "theirReceptiveness" && assessment.score !== null) {
-    if (!assessment.prediction) issues.push("Receptiveness estimates require the inferred partner benefit, member contribution, assumptions and confidence.");
-    if (assessment.prediction?.confidence === "high" && assessment.basis !== "expressed_interest") issues.push("Indirect commercial incentives cannot establish high-confidence receptiveness.");
-  }
+  issues.push(...assessmentContractIssues(field, assessment));
   // Targeting a demographic never licenses inferring revenue or business maturity
   // from it. Match known commercial-proxy claims, not bare audience words ("race"
   // may describe sport). This is a narrow backstop; semantic review still audits
@@ -335,27 +311,6 @@ const TrustFitSchema = z.object({
   yourFit: BasicAssessmentSchema.describe("Pairing: alignment with actual stated goals and prerequisites. Do not invent qualification gates or transfer one party's role to the other."),
   theirReceptiveness: AssessmentSchema.describe("PARTNER response to the member's proposed approach; conditional interest is not agreed terms."),
 });
-const ClaimReviewSchema = z.object({
-  kind: z.enum(["memberAudience", "memberTarget", "memberExpertise", "partnerExpertise", "partnershipInterest", "customerAccess", "commercialTerms", "qualificationRequirement", "memberAttribute", "memberMetric", "negativeFact"]),
-  quote: z.string().trim().min(1),
-  spanId: z.string().optional(),
-  mode: z.enum(["asserted", "conditional"]),
-  supported: z.boolean(),
-  reference: z.string(),
-  evidenceQuote: z.string().min(1).optional(),
-  metric: z.object({quantity:z.string().min(1),unit:z.enum(["followers","subscribers","attendees","audience"]),channel:z.string().optional()}).optional(),
-  attribution: z.enum(["member_proposal", "partner_invitation", "partner_offer", "agreement", "hypothetical"]).optional(),
-  explanation: z.string().trim().min(1),
-});
-const ProvenanceCheckSchema = z.object({ supported: z.boolean(), explanation: z.string().trim().min(1) });
-const ProvenanceChecksSchema = z.object({
-  partnerFacts: ProvenanceCheckSchema,
-  memberFacts: ProvenanceCheckSchema,
-  inference: ProvenanceCheckSchema,
-  conditions: ProvenanceCheckSchema,
-});
-const FieldReviewSchema = z.object({ supported: z.boolean(), issues: z.array(z.string()), checks: ProvenanceChecksSchema, claims: z.array(ClaimReviewSchema) });
-type FieldReview = z.infer<typeof FieldReviewSchema>;
 const reviewIssues = (review: FieldReview) => [
   ...review.issues,
   ...review.claims.filter(claim => !claim.supported).map(claim => `${claim.kind}: ${claim.explanation}`),

@@ -356,7 +356,7 @@ describe("lifecycle planners", () => {
 });
 
 describe("redlineDeal", () => {
-  test("truncates the counter, passes partner name + recommended structure", async () => {
+  test("preserves the counter, passes partner name + recommended structure", async () => {
     const { calls, generateObject } = stub({
       aligned: ["a"],
       concessions: ["c"],
@@ -373,7 +373,7 @@ describe("redlineDeal", () => {
       { generateObject },
     );
     const payload = JSON.parse(calls[0]?.messages[0]?.content ?? "{}");
-    expect(payload.counterProposal.length).toBe(6000);
+    expect(payload.counterProposal).toBe("x".repeat(7000));
     expect(payload.partner).toBe("Acme");
     expect(result.summary).toBe("mixed");
   });

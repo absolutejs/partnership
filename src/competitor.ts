@@ -1,14 +1,12 @@
 import { reviewResearchAnalysis } from "./researchReview";
 import { researchPromptData, type ResearchMetadata } from "./researchEvidence";
 import { z } from "zod";
-import { clampDeep } from "./bounded";
 import type { ResearchContext } from "./ai";
 
 const DEFAULT_MODEL = "claude-sonnet-4-6";
 const SYNTH_MAX_TOKENS = 1600;
 
-// Plain strings/arrays (no `.max()`) so a slightly-long field never REJECTS the
-// whole analysis — the prompt guides lengths and clampDeep bounds the result.
+// Prompts guide length; preserve complete validated text and list entries.
 const AnalysisSchema = z.object({
   notWorthChasing: z.array(z.string()),
   painPoints: z.array(z.string()),
@@ -91,5 +89,5 @@ export const analyzeCompetitor = async (
     validate: (raw) => AnalysisSchema.parse(raw),
   });
 
-  return reviewResearchAnalysis(clampDeep(object), research, input, ctx);
+  return reviewResearchAnalysis(object, research, input, ctx);
 };

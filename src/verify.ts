@@ -1,15 +1,12 @@
 import { reviewResearchAnalysis } from "./researchReview";
 import { researchPromptData, type ResearchMetadata } from "./researchEvidence";
 import { z } from "zod";
-import { clampDeep } from "./bounded";
 import type { ResearchContext } from "./ai";
 
 const DEFAULT_MODEL = "claude-sonnet-4-6";
 const SYNTH_MAX_TOKENS = 1800;
 
-// Plain strings/arrays (no `.max()`) so the schema round-trips to JSON Schema
-// and the model is never REJECTED for a slightly-long field — the prompt guides
-// the lengths and clampDeep bounds the result. (See bounded.ts / trustFit.ts.)
+// Prompts guide length; preserve complete validated text and list entries.
 const Score = z.number().min(0).max(1);
 const DossierSchema = z.object({
   affiliations: z.array(
@@ -147,6 +144,5 @@ export const verifyPartner = async (
     validate: (raw) => DossierSchema.parse(raw),
   });
 
-  // Bound the result (never reject) — the prompt guides lengths, this is the net.
-  return reviewResearchAnalysis(clampDeep(object), research, input, ctx);
+  return reviewResearchAnalysis(object, research, input, ctx);
 };

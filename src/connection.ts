@@ -1,12 +1,10 @@
 import { z } from "zod";
-import { clampDeep } from "./bounded";
 import type { PartnershipContext } from "./ai";
 
 const DEFAULT_MODEL = "claude-sonnet-4-6";
 const SYNTH_MAX_TOKENS = 700;
 
-// Plain strings (no `.max()`) so a slightly-long field never REJECTS the whole
-// framing — the prompt guides lengths and clampDeep bounds the result.
+// Prompts guide length; preserve complete validated text and list entries.
 const ConnectionSchema = z.object({
   connectionWhy: z.string(),
   conversationStarter: z.string(),
@@ -70,5 +68,5 @@ export const frameConnection = async (
     validate: (raw) => ConnectionSchema.parse(raw),
   });
 
-  return clampDeep(object);
+  return object;
 };

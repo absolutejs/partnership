@@ -3,6 +3,39 @@
   "name": "@absolutejs/partnership",
   "releases": [
     {
+      "version": "0.18.0",
+      "date": "2026-12-03",
+      "changes": [
+        {
+          "kind": "fixed",
+          "summary": "Preserve complete generated plans and research fields; share retained assessment validation and provide independently reviewed outreach transformations.",
+          "symbols": [
+            "generateDealStructure",
+            "generateLaunchPlan",
+            "generateAmplificationPlan",
+            "generateMaturationPlan",
+            "generateRenewalPlan",
+            "generateExitPlan",
+            "classifyRelationship",
+            "frameConnection",
+            "generateNudges",
+            "redlineDeal",
+            "RedlineInput",
+            "verifyPartner",
+            "generateMeetingPrep",
+            "analyzeCompetitor",
+            "validateTrustFitReview",
+            "recordedPartnershipScore",
+            "partnershipScoreOverall",
+            "transformOutreach",
+            "OutreachTransformInput",
+            "OutreachTransformResult",
+            "OutreachChannel"
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.17.2",
       "date": "2026-12-03",
       "changes": [

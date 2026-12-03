@@ -1,12 +1,10 @@
 import { z } from "zod";
-import { clampDeep } from "./bounded";
 import type { PartnershipContext } from "./ai";
 
 const DEFAULT_MODEL = "claude-haiku-4-5-20251001";
 const NUDGE_MAX_TOKENS = 1300;
 
-// Plain strings (no `.max()`) so a slightly-long nudge never REJECTS the whole
-// batch — the prompt guides length and clampDeep bounds the result.
+// Prompts guide length; preserve complete validated text and list entries.
 const NudgesSchema = z.object({
   suggestions: z.array(z.object({ key: z.string(), nudge: z.string() })),
 });
@@ -51,5 +49,5 @@ export const generateNudges = async (
     validate: (raw) => NudgesSchema.parse(raw),
   });
 
-  return clampDeep(object.suggestions);
+  return object.suggestions;
 };

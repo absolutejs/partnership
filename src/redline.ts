@@ -1,13 +1,10 @@
 import { z } from "zod";
-import { clampDeep } from "./bounded";
 import type { PartnershipContext } from "./ai";
 
 const DEFAULT_MODEL = "claude-sonnet-4-6";
 const SYNTH_MAX_TOKENS = 1600;
-const COUNTER_MAX = 6000;
 
-// Plain strings/arrays (no `.max()`) so a slightly-long field never REJECTS the
-// whole plan — the prompt guides lengths and clampDeep bounds the result.
+// Prompts guide length; preserve complete validated text and list entries.
 const RedlineSchema = z.object({
   aligned: z.array(z.string()),
   concessions: z.array(z.string()),
@@ -19,7 +16,7 @@ const RedlineSchema = z.object({
 export type DealRedline = z.infer<typeof RedlineSchema>;
 
 export type RedlineInput = {
-  /** The partner's counter-proposal text (truncated to a safe length). */
+  /** The partner's complete counter-proposal text. */
   counterProposal: string;
   /** Display name of the partner who sent the counter. */
   partnerName: string;
@@ -47,7 +44,7 @@ export const redlineDeal = async (
     messages: [
       {
         content: JSON.stringify({
-          counterProposal: input.counterProposal.slice(0, COUNTER_MAX),
+          counterProposal: input.counterProposal,
           partner: input.partnerName,
           recommendedStructure: input.recommendedStructure,
         }),
@@ -62,5 +59,5 @@ export const redlineDeal = async (
     validate: (raw) => RedlineSchema.parse(raw),
   });
 
-  return clampDeep(object);
+  return object;
 };
