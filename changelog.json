@@ -3,6 +3,38 @@
   "name": "@absolutejs/partnership",
   "releases": [
     {
+      "version": "0.15.0",
+      "date": "2026-12-03",
+      "changes": [
+        {
+          "kind": "changed",
+          "summary": "Review each Trust & Fit dimension against one shared rubric and preserve independently approved scores through rejected or interrupted corrections. Return explicit partial-review metadata so review failures cannot masquerade as missing evidence.",
+          "symbols": [
+            "scoreTrustFit",
+            "TrustFitResult",
+            "TrustFitReview"
+          ]
+        },
+        {
+          "kind": "changed",
+          "summary": "TrustFitReviewError.draft now contains six independent score/reason assessments instead of flat scores and three shared explanations; consumers inspecting rejected drafts must use the per-field shape.",
+          "symbols": [
+            "TrustFitReviewError"
+          ]
+        },
+        {
+          "kind": "added",
+          "summary": "Validate per-field evidence bases and source passage IDs, attach original quoted text without model transcription, and checkpoint generation/review with an input fingerprint so interrupted reviews resume without paying for duplicate generation.",
+          "symbols": [
+            "scoreTrustFit",
+            "TrustFitCheckpoint",
+            "TrustFitPersistence",
+            "TrustFitReview"
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.14.1",
       "date": "2026-12-03",
       "changes": [

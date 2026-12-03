@@ -26,7 +26,10 @@ const stub = (object: unknown) => {
   const generateObject: GenerateObject = async (request) => {
     calls.push(request as GenerateObjectRequest<unknown>);
 
-    return { object: (request.toolName === "trust_fit_review" ? {supported:true,issues:[]} : object) as never };
+    const fields = ['audienceOverlap','capability','credibility','mutualValue','yourFit','theirReceptiveness'] as const;
+    const old = object as Record<string, unknown>;
+    const mapped = request.toolName === 'trust_fit_score' ? Object.fromEntries(fields.map(field => [field,{score:old[field]??null,basis:old[field]==null?'insufficient_evidence':({audienceOverlap:'audience_commonality',capability:'relevant_delivery',credibility:'identity_evidence',mutualValue:'two_sided_incentive',yourFit:'offer_alignment',theirReceptiveness:'commercial_incentive'}[field]),citations:old[field]==null?[]:['source-0-passage-0'],reason:field==='yourFit'?old.whyYou:field==='theirReceptiveness'?old.whyThem:old.whyFit}])) : object;
+    return { object: (request.toolName === "trust_fit_review" ? Object.fromEntries(fields.map(field=>[field,{supported:true,issues:[]}])) : mapped) as never };
   };
 
   return { calls, generateObject };
@@ -48,6 +51,7 @@ describe("scoreTrustFit", () => {
       {
         member: { niche: "devtools", offer: "CI" },
         partner: {
+          evidence: {text:"Documented relevant partner evidence."},
           associatedCompany: "Acme",
           company: { name: "Acme" },
           person: { full_name: "Jane Doe" },
@@ -61,7 +65,7 @@ describe("scoreTrustFit", () => {
 
     expect(calls[0]?.toolName).toBe("trust_fit_score");
     expect(calls[0]?.feature).toBe("trustFit");
-    expect(calls[0]?.model).toBe("claude-haiku-4-5-20251001");
+    expect(calls[0]?.model).toBe("claude-sonnet-4-6");
     expect(typeof calls[0]?.schema).toBe("object");
     // The serialized payload carries member, partner, and the prior scores.
     const payload = JSON.parse(calls[0]?.messages[0]?.content ?? "{}");
@@ -71,7 +75,7 @@ describe("scoreTrustFit", () => {
 
     expect(result.dimensions.audienceOverlap).toBe(0.8);
     // Complete reasoning is retained, including text beyond the old 600-char cap.
-    expect(result.rationale.length).toBe(700);
+    expect(result.rationale).toContain("f".repeat(700));
     expect(calls[1]?.toolName).toBe("trust_fit_review");
     expect(result.reasons.you).toBe("you");
   });
@@ -87,7 +91,7 @@ describe("scoreTrustFit", () => {
       whyYou: "c",
     });
     await scoreTrustFit(
-      { member: {}, partner: {} },
+      { member: {}, partner: {evidence:{text:"Documented relevant partner evidence."}} },
       { generateObject, model: "claude-opus-4-8" },
     );
     expect(calls[0]?.model).toBe("claude-opus-4-8");
@@ -391,6 +395,7 @@ describe("draftPartnershipAsset", () => {
         },
         match: { company: "Acme" },
         party: {
+          evidence: {text:"Documented relevant partner evidence."},
           associatedCompany: "Acme",
           primaryPartyKind: "individual",
           primaryPartyName: "Jane Doe",

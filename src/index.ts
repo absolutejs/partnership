@@ -15,6 +15,9 @@ export {
   type TrustFitPartner,
   type TrustFitReasons,
   type TrustFitResult,
+  type TrustFitReview,
+  type TrustFitCheckpoint,
+  type TrustFitPersistence,
 } from "./trustFit";
 export {
   classifyRelationship,

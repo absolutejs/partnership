@@ -175,3 +175,26 @@ all through the host's injected `generateObject` and existing billing/budget gat
 There is no additional search or automatic budget increase. Exact quote membership
 is checked in code; semantic entailment still depends on the independent reviewer
 and is not a guarantee that model judgment is infallible.
+
+### Evidence-backed Trust & Fit scoring
+
+`scoreTrustFit(input, context, persistence?)` reviews each dimension independently.
+Supply actual source text under `partner.evidence` (for example `sources: [{url,
+text}]`; `quote` and `excerpts` are also accepted). Member requirements and prior
+narratives cannot serve as source citations. Numeric assessments require a valid
+per-dimension basis and references to supplied passages; returned review metadata
+attaches the original passage text rather than asking the model to reproduce it.
+
+`result.review.status === "partial"` means one or more fields failed validation;
+those fields are null but **must not be described as genuine missing evidence**.
+Use `review.rejected` for failure diagnostics and `review.assessments` for approved
+findings. Other approved fields survive an unsuccessful correction. The default
+initial assessment and independent review use Sonnet 4.6; there is at most one
+correction pass. Hosts must budget for generation and review.
+
+For durable paid work, pass `{state, save}` as the third argument and persist every
+checkpoint before proceeding. A successful draft is saved before review. A retry
+with identical inputs resumes the unfinished stage; changed evidence, member
+requirements or rubric invalidate the saved assessment. Checkpoint write failures
+stop the operation. No unreviewed score is returned after an initial review failure;
+`TrustFitReviewError.draft` retains the diagnostic draft.
