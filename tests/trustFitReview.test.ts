@@ -118,3 +118,7 @@ test('retained untrusted draft is reviewed before any generation and invalid dra
 test('untrusted retained draft never carries previous approvals past current runtime evidence checks',async()=>{
  const d=draft();d.yourFit.citations=['fabricated'];const ctx:PartnershipContext={generateObject:async request=>({object:request.validate!(request.toolName==='trust_fit_review'?review():d)})};const result=await scoreTrustFit({member:{},partner:{evidence}},ctx,{draft:d,save:async()=>{}});expect(result.yourFit).toBeNull();expect(result.review?.status).toBe('partial');
 });
+
+test('explicit member audience targeting is not blocked by the demographic guard',async()=>{
+ const ctx:PartnershipContext={generateObject:async request=>{const d=draft();d.yourFit.reason='Their stated educational offer for women business owners aligns with your explicitly requested audience.';return{object:request.validate!(request.toolName==='trust_fit_review'?review():d)}}};const result=await scoreTrustFit({member:{niche:'Women business owners'},partner:{evidence:{text:'We offer business education for women business owners.'}}},ctx);expect(result.yourFit).toBe(0.4);expect(result.review?.status).toBe('approved');
+});
