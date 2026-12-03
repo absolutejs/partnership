@@ -3,6 +3,19 @@
   "name": "@absolutejs/partnership",
   "releases": [
     {
+      "version": "0.15.1",
+      "date": "2026-12-03",
+      "changes": [
+        {
+          "kind": "fixed",
+          "summary": "Explicitly reject unsupported business-size or maturity inferences from demographics and business categories, and unestablished claims about source authorship or verification, in both scoring and review.",
+          "symbols": [
+            "scoreTrustFit"
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.15.0",
       "date": "2026-12-03",
       "changes": [

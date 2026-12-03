@@ -30,7 +30,7 @@ test('correction transport failure preserves already reviewed fields and identif
 });
 test('both stages use identical field definitions and do not force scores for justified abstention',async()=>{
  const prompts:string[]=[];const ctx:PartnershipContext={generateObject:async request=>{prompts.push(request.systemPrompt);return{object:request.validate!(request.toolName==='trust_fit_review'?review():draft())}}};
- await scoreTrustFit({member:{},partner:{evidence}},ctx);for(const prompt of prompts){expect(prompt).toContain('Conservative abstention with an accurate explanation is valid');expect(prompt).toContain('A website footer/address does not prove legal registration');}
+ await scoreTrustFit({member:{},partner:{evidence}},ctx);for(const prompt of prompts){expect(prompt).toContain('Conservative abstention with an accurate explanation is valid');expect(prompt).toContain('A website footer/address does not prove legal registration');expect(prompt).toContain('Never infer revenue, company size, maturity or lifestyle-business status from gender');}
 });
 
 test('a mistaken reviewer cannot approve absent, fabricated or wrong-kind supporting evidence',async()=>{
