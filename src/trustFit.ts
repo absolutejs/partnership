@@ -100,7 +100,7 @@ const conditionalAccessClaim = (text: string) => {
   if (clauses.some(clause => asserted.test(clause) && !condition.test(clause) && !deniesEntailment.test(clause) && !requiresPermission.test(clause))) return false;
   return clauses.some(clause => condition.test(clause) || deniesAccess.test(clause) || deniesEntailment.test(clause) || noPromise.test(clause) || requiresPermission.test(clause));
 };
-const memberClaimValue = (input: TrustFitInput, reference: string) => reference === "member.offer" ? input.member.offer : reference === "member.audienceSize" ? input.member.audienceSize : reference === "member.ownedAudience" ? input.member.ownedAudience : memberReferenceValue(input, reference);
+const memberClaimValue = (input: TrustFitInput, reference: string) => memberReferences(input).find(item => item.id === reference)?.text;
 const explicitCredentialRule = (quote: string) => /\b(?:require|requires|required|must|review|reviews|evaluate|verify)\b.{0,65}\b(?:credentials?|certification|qualifications?|expertise|experience|degree|licen[cs]e)\b/i.test(quote) || /\b(?:credentials?|certification|qualifications?|expertise|experience|degree|licen[cs]e)\b.{0,30}\b(?:required|mandatory|review|criteria)\b/i.test(quote);
 const proposalPermission = (quote: string) => /\b(?:may|can|invited to|welcome to|allowed to)\s+(?:propose|suggest|submit)\b/i.test(quote);
 const termOrAttributeIssues = (claim: z.infer<typeof ClaimReviewSchema>, input: TrustFitInput, sources: ReturnType<typeof evidenceIndex>) => {
@@ -155,9 +155,78 @@ const populationScopeIssues = (assessment: z.infer<typeof AssessmentSchema>, inp
   }
   return issues;
 };
+const quantityPattern = String.raw`\d[\d,]*(?:\.\d+)?\s*[kKmM]?(?:\s*[-–—_]\s*\d[\d,]*(?:\.\d+)?\s*[kKmM]?)?\s*\+?`;
+const canonicalQuantity = (text:string) => text.toLowerCase().replaceAll(",","").replace(/[–—_]/g,"-").replace(/\s/g,"").replace(/(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)([km])/g,"$1$3-$2$3").replace(/(\d+(?:\.\d+)?)([km])/g,(_all,n,unit)=>String(Number(n)*(unit==="k"?1000:1000000)));
+const quantitiesIn = (text:string) => [...text.matchAll(new RegExp(quantityPattern,"g"))].map(match=>canonicalQuantity(match[0]));
+const escapePattern = (text:string) => text.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+const channelNames = (input:TrustFitInput) => memberReferences(input).flatMap(ref=>{
+  if (!/channels?\b/i.test(ref.id) || !/\b(?:followers?|subscribers?|attendees?)\b/i.test(ref.text)) return [];
+  const first=ref.text.search(/\d/);const name=first<0?"":ref.text.slice(0,first).replace(/[(:\s]+$/g,"").trim();
+  return name ? [name] : [];
+});
+const memberMetricClaims = (text:string,input:TrustFitInput) => [...text.matchAll(new RegExp(`(${quantityPattern})[- ]*(followers?|subscribers?|attendees?|audience)\\b|\\b(followers?|subscribers?|attendees?|audience)(?: size| tier)?\\s*(?:of|:|is)?\\s*(${quantityPattern})`,"gi"))].flatMap(match=>{
+  const prefix=text.slice(Math.max(0,match.index!-100),match.index);
+  const member=[...prefix.matchAll(/\b(?:your|you|member[- ]reported|member's)\b/gi)].at(-1)?.index??-1;
+  const partner=[...prefix.matchAll(/\b(?:their|partner|prospect)\b/gi)].at(-1)?.index??-1;
+  if(member<0 || partner>member)return [];
+  const suffix=text.slice(match.index!+match[0].length);
+  const channel=channelNames(input).find(name=>new RegExp(`${escapePattern(name)}[ (:]*$`,"i").test(prefix)||new RegExp(`^[ -]*${escapePattern(name)}\\b`,"i").test(suffix));
+  return [{quantity:canonicalQuantity((match[1]??match[4])!),unit:(match[2]??match[3])!.toLowerCase().replace(/s$/,"")+((match[2]??match[3])!.toLowerCase()==="audience"?"":"s"),channel}];
+});
+const negativeAssertions = (text:string) => text.split(/(?:[;.!?]|\bbut\b|\bhowever\b)\s*/).flatMap(clause=>{
+  const result:{kind:"overlap"|"introductions";quote:string}[]=[];
+  if(/^\s*(?:if|assuming|provided|whether)\b/i.test(clause))return result;
+  if(/\b(?:does not|do not|doesn't|don't)\s+(?:overlap|intersect)\b/i.test(clause))result.push({kind:"overlap",quote:clause});
+  if(/\bno\s+(?:relevant\s+)?(?:client\s+)?(?:introductions?|referrals?)\s+(?:flows?|occurs?|occurred|happens?|happened)\b/i.test(clause))result.push({kind:"introductions",quote:clause});
+  return result;
+});
+const negativeSubjectMatches = (source:string, assessed:string, input:TrustFitInput) => {
+  const subject = /^\s*(.*?)\b(?:does not|do not|doesn't|don't|never)\s+(?:serve|reach|overlap|intersect|refer|introduce)\b/i.exec(source)?.[1]?.trim().toLowerCase();
+  if(!subject)return true; // Zero-outcome noun phrases are scoped below.
+  const self = /^(?:we|i|our (?:customer(?:s| base| audience)?|client(?:s| base)?|audience|company|business))$/i.test(subject);
+  const named = [input.partner.primaryPartyName,input.partner.associatedCompany].some(name=>name?.toLowerCase()===subject);
+  if(self||named)return true;
+  return assessed.toLowerCase().startsWith(subject) && subject.length>0;
+};
+const negativeScope = (text:string,kind:"overlap"|"introductions") => {
+  const tail = kind === "overlap" ? /\b(?:serve|reach|overlap|intersect)\b(.*)/i.exec(text)?.[1] : /\b(?:introductions?|referrals?|introduce|refer)\b(.*)/i.exec(text)?.[1];
+  if(tail === undefined)return [];
+  return (tail.toLowerCase().match(/[a-z0-9]+/g)??[]).filter(word=>!["with","to","for","our","their","its","this","that","the","they","we","you","your","a","an","any","either","direction","in","on","of","is","are","was","were","has","have","been","flow","flows","occur","occurs","occurred","happen","happens","happened"].includes(word)).map(word=>word.replace(/s$/, ""));
+};
+const scopedFactIssues = (assessment:z.infer<typeof AssessmentSchema>,review:FieldReview,input:TrustFitInput,sources:ReturnType<typeof evidenceIndex>) => {
+  const issues:string[]=[];
+  for(const text of assessmentText(assessment)) {
+    for(const metric of memberMetricClaims(text,input)) {
+      const claim=review.claims.find(item=>item.kind==="memberMetric" && item.quote===text && item.metric && canonicalQuantity(item.metric.quantity)===metric.quantity && item.metric.unit===metric.unit && (!metric.channel || item.metric.channel?.toLowerCase()===metric.channel.toLowerCase()));
+      if(!claim){issues.push("memberMetric: audit the exact member audience quantity, unit and channel in this span; a general audience tier cannot be assigned to a particular channel.");continue;}
+      const source=memberClaimValue(input,claim.reference);
+      if(!source || !claim.reference.startsWith("member.") || !quantitiesIn(source).includes(metric.quantity))issues.push("memberMetric: the selected member fact does not state this exact quantity/range/bound. Retain the supplied number and qualifiers instead of inventing a channel-specific range.");
+      if(metric.unit!=="audience" && (!source || !new RegExp(`\\b${metric.unit.replace(/s$/,"")}s?\\b`,"i").test(`${source} ${claim.reference}`)))issues.push("memberMetric: an overall audience-size tier does not establish followers, subscribers or attendees. Preserve the stated unit.");
+      if(metric.channel && (!claim.metric?.channel || claim.metric.channel.toLowerCase()!==metric.channel.toLowerCase() || !`${source??""} ${claim.reference}`.toLowerCase().includes(metric.channel.toLowerCase())))issues.push("memberMetric: bind this channel-specific number to the same channel's member-reported fact, not an overall size tier or another channel.");
+      if(claim.metric?.channel && (!`${source??""} ${claim.reference}`.toLowerCase().includes(claim.metric.channel.toLowerCase()) || !text.toLowerCase().includes(claim.metric.channel.toLowerCase())))issues.push("memberMetric: the claimed channel must be present in both the assessed text and its exact member reference.");
+    }
+    for(const negative of negativeAssertions(text)) {
+      const claims=review.claims.filter(item=>item.kind==="negativeFact" && item.supported && item.mode==="asserted" && item.quote===text);
+      const supported=claims.some(claim=>{
+        const source=sources.find(item=>item.id===claim.reference && assessment.citations.includes(item.id))?.text;
+        if(!source || !negativeSubjectMatches(source,negative.quote,input) || /\b(?:whether|hypothetical|not (?:known|established|true))\b/i.test(source))return false;
+        if(quantitiesIn(negative.quote).some(value=>!quantitiesIn(source).includes(value)))return false;
+        const sourceScope=negativeScope(source,negative.kind), assessedScope=negativeScope(negative.quote,negative.kind);
+        // An exclusion of children cannot establish exclusion of founders;
+        // zero referrals to contractors cannot establish zero referrals overall.
+        if(sourceScope.length ? !sourceScope.every(word=>assessedScope.includes(word)) : assessedScope.length>0)return false;
+        if(negative.kind==="introductions")return /\b(?:no|never|do not|don't|does not|doesn't|will not|won't|zero)\b.{0,65}\b(?:introductions?|referrals?|introduce|refer)\b/i.test(source);
+        return /\b(?:do not|don't|does not|doesn't|never)\s+(?:serve|reach|overlap|intersect)\b|\b(?:exclude|excludes|excluding)\b.{0,65}\b(?:customers?|clients?|audiences?|markets?)\b/i.test(source);
+      });
+      if(!supported)issues.push(`negativeFact: ${negative.kind==="overlap"?"a stated service/customer segment does not prove exhaustive non-overlap":"missing evidence of an introduction pathway does not prove that no introductions flow"}. Cite explicit relevant exclusion/negative evidence or describe what is not established; retain justified low estimates or abstention without inventing an observed negative.`);
+    }
+  }
+  return issues;
+};
+
 const provenanceIssues = (assessment: z.infer<typeof AssessmentSchema>, review: FieldReview, input: TrustFitInput, sources: ReturnType<typeof evidenceIndex>) => {
   const issues: string[] = [];
-  issues.push(...populationScopeIssues(assessment, input, sources));
+  issues.push(...populationScopeIssues(assessment, input, sources), ...scopedFactIssues(assessment, review, input, sources));
   const text = assessmentText(assessment);
   for (const claim of review.claims) {
     if (claim.supported) issues.push(...termOrAttributeIssues(claim, input, sources));
@@ -266,13 +335,14 @@ const TrustFitSchema = z.object({
   theirReceptiveness: AssessmentSchema.describe("PARTNER response to the member's proposed approach; conditional interest is not agreed terms."),
 });
 const ClaimReviewSchema = z.object({
-  kind: z.enum(["memberAudience", "memberTarget", "memberExpertise", "partnerExpertise", "partnershipInterest", "customerAccess", "commercialTerms", "qualificationRequirement", "memberAttribute"]),
+  kind: z.enum(["memberAudience", "memberTarget", "memberExpertise", "partnerExpertise", "partnershipInterest", "customerAccess", "commercialTerms", "qualificationRequirement", "memberAttribute", "memberMetric", "negativeFact"]),
   quote: z.string().trim().min(1),
   spanId: z.string().optional(),
   mode: z.enum(["asserted", "conditional"]),
   supported: z.boolean(),
   reference: z.string(),
   evidenceQuote: z.string().min(1).optional(),
+  metric: z.object({quantity:z.string().min(1),unit:z.enum(["followers","subscribers","attendees","audience"]),channel:z.string().optional()}).optional(),
   attribution: z.enum(["member_proposal", "partner_invitation", "partner_offer", "agreement", "hypothetical"]).optional(),
   explanation: z.string().trim().min(1),
 });
@@ -301,11 +371,26 @@ const assessmentSpans = (field: ScoreField, assessment: z.infer<typeof Assessmen
 ];
 const ReviewClaimSelectionSchema = ClaimReviewSchema.omit({quote:true,evidenceQuote:true,spanId:true}).extend({spanId:z.string().min(1)});
 const ReviewFieldSelectionSchema = FieldReviewSchema.omit({claims:true}).extend({claims:z.array(ReviewClaimSelectionSchema)});
-const memberReferences = (input: TrustFitInput) => Object.entries(input.member).flatMap(([key,value]) => typeof value === "string" && value.trim() ? [{id:`member.${key}`,text:value}] : key === "strengths" && Array.isArray(value) ? value.flatMap((text,index)=>typeof text === "string" && text.trim() ? [{id:`member.strengths.${index}`,text}] : []) : []);
+const memberReferences = (input: TrustFitInput) => {
+  const found: {id:string;text:string}[] = [];
+  const seen = new WeakSet<object>();
+  const visit = (value: unknown, id: string) => {
+    if (typeof value === "string" && value.trim()) found.push({id,text:value});
+    else if (typeof value === "number" && Number.isFinite(value) || typeof value === "boolean") found.push({id,text:String(value)});
+    else if (value && typeof value === "object" && !seen.has(value)) {
+      seen.add(value);
+      for (const [key,child] of Object.entries(value)) visit(child,/^[a-zA-Z_][a-zA-Z_0-9]*$|^\d+$/.test(key)?`${id}.${key}`:`${id}[${JSON.stringify(key)}]`);
+      seen.delete(value);
+    }
+  };
+  visit(input.member,"member");
+  return found;
+};
 const makeReviewContract = (pending: readonly ScoreField[], draft: Draft, input: TrustFitInput, sources: ReturnType<typeof evidenceIndex>) => {
   const spans = Object.fromEntries(pending.map(field => [field,assessmentSpans(field,draft[field])])) as Partial<Record<ScoreField,{id:string;text:string}[]>>;
   const references = [...sources.map(source=>({id:source.id,text:source.text})),...memberReferences(input)];
   const referenceIds = ["",...references.map(reference=>reference.id)] as [string,...string[]];
+  const validationShapes: Record<string,z.ZodType> = {};
   const shapes = Object.fromEntries(pending.map(field => {
     const spanIds = spans[field]!.map(span=>span.id) as [string,...string[]];
     // New partner-only fields cannot label the partner's evidence as member
@@ -313,11 +398,21 @@ const makeReviewContract = (pending: readonly ScoreField[], draft: Draft, input:
     // contributions, so retain its broader audit vocabulary until reviewed.
     const partnerOnly = (field === "capability" || field === "credibility") && !draft[field].prediction;
     const kinds = ClaimReviewSchema.shape.kind.options.filter(kind => !partnerOnly || !["memberAudience", "memberExpertise", "memberAttribute"].includes(kind)) as [RiskKind,...RiskKind[]];
-    return [field,ReviewFieldSelectionSchema.extend({claims:z.array(ReviewClaimSelectionSchema.extend({kind:z.enum(kinds),spanId:z.enum(spanIds),reference:z.enum(referenceIds)}))})];
+    const selectedClaim = ReviewClaimSelectionSchema.extend({spanId:z.enum(spanIds),reference:z.enum(referenceIds)});
+    const ownedReferences = referenceIds.filter(id => id === "member.audienceSize" || id === "member.ownedAudience");
+    // Wrong taxonomy is prevented in the provider contract, not silently
+    // normalized from the model's explanation. Conditional unknowns retain
+    // broader references; asserted ownership must select an ownership field.
+    const ordinaryKinds = kinds.filter(kind => kind !== "memberAudience") as [RiskKind,...RiskKind[]];
+    validationShapes[field] = ReviewFieldSelectionSchema.extend({claims:z.array(selectedClaim.extend({kind:z.enum(kinds)}))});
+    const variants: z.ZodType<z.infer<typeof ReviewClaimSelectionSchema>>[] = [selectedClaim.extend({kind:z.enum(ordinaryKinds)}), selectedClaim.extend({kind:z.literal("memberAudience"),mode:z.literal("conditional")})];
+    if (ownedReferences.length) variants.push(selectedClaim.extend({kind:z.literal("memberAudience"),mode:z.literal("asserted"),reference:z.enum(ownedReferences as [string,...string[]])}));
+    return [field,ReviewFieldSelectionSchema.extend({claims:z.array(z.union(variants))})];
   }));
   const schema = z.object(shapes);
+  const validationSchema = z.object(validationShapes);
   const normalize = (raw: unknown) => {
-    const selected=schema.parse(raw);
+    const selected=validationSchema.parse(raw) as Record<ScoreField,z.infer<typeof ReviewFieldSelectionSchema>>;
     return Object.fromEntries(pending.map(field=>{
       const value=selected[field];
       if (!value) throw new Error(`Independent review omitted requested field ${field}.`);
@@ -332,7 +427,7 @@ const makeReviewContract = (pending: readonly ScoreField[], draft: Draft, input:
       }];
     })) as Record<ScoreField,FieldReview>;
   };
-  return {schema,spans,references,normalize};
+  return {schema,spans,references,normalize,validate:(raw:unknown)=>validationSchema.parse(raw)};
 };
 const TrustFitReviewSchema = z.object({
   audienceOverlap: FieldReviewSchema, capability: FieldReviewSchema,
@@ -418,6 +513,7 @@ All numbers are heuristic estimates in [0,1], not calibrated probabilities. A su
 
 export const TRUST_FIT_RUBRIC = `${LEGACY_TRUST_FIT_RUBRIC}
 Source testimonials describe individual claimed clients, not a representative sample or customer distribution. Service descriptions establish offers, not the ARR, revenue, company size or maturity of their buyers. Do not infer that customers skew toward a segment, fall outside a financial tier, or fail a member revenue criterion from a few customer titles, testimonials or services. State observed role/offer overlaps separately from unmeasured distribution and financial eligibility. Compare against the ENTIRE member niche, including alternative roles: a founder ARR qualifier does not automatically restrict operators, agency owners or C-level executives listed alongside founders. A known role overlap remains valid while customer ARR and audience composition stay unknown. Such unknowns cannot be used as established mismatch or lower-fit evidence in audienceOverlap, mutualValue, receptiveness or any other field.
+Scoped facts: a source describing an offer or customer segment does not establish exhaustive non-overlap, and no evidenced introduction pathway is not an observed outcome of zero introductions. Keep missing evidence distinct from directly documented exclusions/negative outcomes. Bind audience quantities to the exact member fact, preserving units, ranges and bounds; overall audience size is not LinkedIn followers or any other channel-specific measure. Nested member requirements are available as exact references.
 Member-fact provenance and conditional benefits:
 - audienceOverlap compares the partner’s evidenced audience/customer composition with the member’s stated TARGET NICHE or explicitly reported actual audience. A sourced segment matching the stated target supports a qualified target-market-overlap estimate even when the member owns no audience. Label the comparison accurately; do not confuse target overlap with verified two-owned-audience overlap or distribution. Do not abstain solely for absent member-owned reach when target commonality is evidenced.
 - Audit EVERY factual assertion in reason AND prediction.partnerBenefit, memberContribution and assumptions. An assumption cannot quietly establish an unsupported premise or repair an unconditional claim elsewhere. A qualifying disclaimer at the end does not cure a false assertion earlier.
@@ -512,7 +608,7 @@ export const scoreTrustFit = async (
   });
 
   const fingerprint = (checkpointVersion: number, rubric = TRUST_FIT_RUBRIC) => createHash("sha256").update(JSON.stringify({ payload, rubric, schema: z.toJSONSchema(checkpointVersion < 6 ? LegacyDraftSchema : TrustFitSchema), model: ctx.model ?? DEFAULT_MODEL, reviewModel: ctx.model ?? DEFAULT_REVIEW_MODEL, checkpointVersion, ...(checkpointVersion >= 6 ? { reviewSchema: z.toJSONSchema(ReviewFieldSelectionSchema) } : {}) })).digest("hex");
-  const inputHash = fingerprint(12);
+  const inputHash = fingerprint(13);
   const decoded = persistence?.state === undefined ? undefined : CheckpointSchema.safeParse(persistence.state);
   if (decoded && !decoded.success) throw new TrustFitCheckpointError(decoded.error.issues.map(issue => `${issue.path.join(".") || "checkpoint"}: ${issue.message}`));
   let resumed = decoded?.success && decoded.data.inputHash === inputHash ? decoded.data : undefined;
@@ -534,7 +630,7 @@ export const scoreTrustFit = async (
       resumed = { ...resumed, pass: 0, phase: "generate", rejected: [...resumed.rejected, ...invalid] };
     }
   }
-  if (retryingRejected && resumed) resumed = { ...resumed, pass: 0, phase: "generate" };
+  if (retryingRejected && resumed) resumed = { ...resumed, pass: 0, phase: resumed.rejected.every(item => item.issues.length > 0 && item.issues.every(issue => issue.startsWith("audit:"))) ? "review" : "generate" };
   const legacy = !resumed && decoded?.success && [fingerprint(4, LEGACY_TRUST_FIT_RUBRIC), fingerprint(5, LEGACY_TRUST_FIT_RUBRIC)].includes(decoded.data.inputHash) ? decoded.data : undefined;
   if (legacy) {
     const issues = checkpointIssues(legacy);
@@ -560,7 +656,7 @@ export const scoreTrustFit = async (
   };
   // Persist the explicit retry boundary before buying any correction. A crash
   // resumes this bounded attempt; it does not silently restart it forever.
-  if (retryingRejected) await checkpoint(0, "generate");
+  if (retryingRejected) await checkpoint(0, resumed!.phase);
   for (let pass = resumed?.phase === "complete" ? MAX_REVIEW_PASSES : resumed?.pass ?? 0; pass < MAX_REVIEW_PASSES; pass++) {
     try {
     stage = "generation";
@@ -590,9 +686,9 @@ export const scoreTrustFit = async (
       feature: "trustFitReview", maxTokens: 4000,
       messages: [{ content: JSON.stringify({ context: JSON.parse(payload), draft: Object.fromEntries(pending.map(field => [field, parsed![field]])), fieldsToReview: pending, assessmentSpans: reviewContract.spans, evidenceReferences: reviewContract.references, fieldSubjects: Object.fromEntries(pending.map(field => [field, field === "capability" || field === "credibility" ? { subject: "prospective partner", name: input.partner.primaryPartyName, scope: "Use partner evidence; member limitations belong in fit/receptiveness." } : { subject: "pairing", scope: "Keep each party and proposed/accepted terms distinct." }])) }), role: "user" }],
       model: ctx.model ?? DEFAULT_REVIEW_MODEL, schema: z.toJSONSchema(reviewContract.schema),
-      systemPrompt: `Independently fact-check each requested field and its reason using the same rubric as generation: ${TRUST_FIT_RUBRIC} Check that each selected passage actually supports the selected basis and numerical claim, not merely that the text exists. Audit the facts AND the inference separately: citations must support the partner premises, member input must support the proposed contribution, and the inferred benefit must be plausible and conditional. Do not require a source to state the inferred incentive or exact percentage. Challenge unjustified abstention: reject a null receptiveness assessment when its only basis is missing explicit interest, exact prior deal structure, or unknown terms despite a grounded plausible incentive. A null remains valid where the necessary premises are absent. Reject numeric receptiveness based only on contactability or generic profit-seeking, or contradictory reasoning that denies its own inferred incentive. Reject only factual overclaims, cross-party contamination, rubric violations or unsupported scores. Do not demand exact numerical calibration, a different stylistic explanation, new research for stated unknowns, or a score instead of justified abstention. Do not invent evidence in your critique. A defect in one field must not reject another field with an independently valid reason. Put only actionable factual or rubric defects in issues, never praise, stylistic preferences, suggested alternative numbers, or restatements of correct reasoning. Do not reject an estimate because a cited service description supports its commercial premise rather than explicitly advertising partnership appetite. Return ONLY the requested fields in the schema. For EACH requested field, separately complete four mandatory provenance checks covering its reason AND all prediction metadata: partnerFacts (the cited source supports each partner fact without upgrading sales into partnership interest or customer relationships into permission), memberFacts (identify what the member actually stated versus desired target; never infer owned audience or verified credibility from niche/offer), inference (all proposed benefits and interest estimates are labeled conditional, with no unsupported premise presented as fact), conditions (unmet prerequisites remain explicit and only actual member criteria affect alignment; irrelevant demographic subsets are not mismatches). Each check needs supported plus a concise explanation citing the relevant source premise or member field, or identifying the overclaim. If no assertion of that kind is made, explicitly explain why it is not applicable and mark it supported. A failure in any check rejects that field even if the numerical estimate otherwise looks plausible. Return supported=true and empty issues ONLY when all four checks pass; otherwise provide specific actionable corrections. For claims, SELECT the field-specific spanId from assessmentSpans and reference from evidenceReferences; do not transcribe or paraphrase either quote. The system attaches the original text. Select a span once per relevant kind, not every repetition of a safely qualified point. Use memberTarget for the member’s desired target niche or partner criteria, and memberAudience ONLY for owned/reachable distribution. Target-market overlap does not assert ownership. Never relabel a valid target comparison as an unsupported owned audience. Use partnerExpertise for the prospective partner’s delivery/identity claims and memberExpertise only for the member’s credentials. Never label a partner-sourced instructor/platform claim as memberExpertise. Capability and credibility reason spans concern the partner. Only list material asserted or presupposed risky facts, not accurate denials of interest/terms/credentials, generic unknown conditions or a correctly labeled member proposal. A supported=false claim must identify a real defect in what that selected span asserts, not say a correct proposal is unsupported because it was not offered or accepted. Also audit claims for any member-owned audience, member credentials, established partnership interest, or permission to access partner customers asserted or presupposed anywhere in that field. For each, identify kind, asserted/conditional mode, supported, a source passage ID or member field reference (empty if unsupported/conditional), and a concise explanation. "Potential exposure to your own audience" still asserts audience ownership: potential modifies exposure, not ownership. A trailing no-expressed-interest disclaimer does not cure an earlier established-interest claim. Do not summarize such a claim away as absent. Use member.audienceSize or member.ownedAudience only when present for owned reach; member.niche/offer/targetPartner are not ownership evidence. Also audit commercialTerms (who proposed/invited/offered/agreed the exact revenue-sharing term), qualificationRequirement (an actual partner-stated credential gate, not generic review), and memberAttribute (active/opted-in/etc. actually attributed to member report). For these kinds select the exact source or member reference; the system attaches its complete original text as evidenceQuote; commercialTerms also requires attribution: member_proposal, partner_invitation, partner_offer, agreement or hypothetical. Permission to propose a split cannot be audited as a partner offer; partner-provided instruction cannot become member credential requirements. Unknown audience activity/opt-in conditions are valid, but falsely attributing them to member report is not. Audit capability/credibility against fieldSubjects: they concern the prospective partner, even if member limitations affect other fields. List no unrelated claims. Keep each check explanation and claim explanation brief. When a factual wording correction leaves the same grounded incentive/alignment, retain the supported numerical estimate rather than inventing a new number or forcing null. Do not erase a supported score merely because its wording needs correction; identify the exact unsupported premise so correction can retain the conditional estimate.`,
+      systemPrompt: `Independently fact-check each requested field and its reason using the same rubric as generation: ${TRUST_FIT_RUBRIC} Check that each selected passage actually supports the selected basis and numerical claim, not merely that the text exists. Audit the facts AND the inference separately: citations must support the partner premises, member input must support the proposed contribution, and the inferred benefit must be plausible and conditional. Do not require a source to state the inferred incentive or exact percentage. Challenge unjustified abstention: reject a null receptiveness assessment when its only basis is missing explicit interest, exact prior deal structure, or unknown terms despite a grounded plausible incentive. A null remains valid where the necessary premises are absent. Reject numeric receptiveness based only on contactability or generic profit-seeking, or contradictory reasoning that denies its own inferred incentive. Reject only factual overclaims, cross-party contamination, rubric violations or unsupported scores. Do not demand exact numerical calibration, a different stylistic explanation, new research for stated unknowns, or a score instead of justified abstention. Do not invent evidence in your critique. A defect in one field must not reject another field with an independently valid reason. Put only actionable factual or rubric defects in issues, never praise, stylistic preferences, suggested alternative numbers, or restatements of correct reasoning. Do not reject an estimate because a cited service description supports its commercial premise rather than explicitly advertising partnership appetite. Return ONLY the requested fields in the schema. For EACH requested field, separately complete four mandatory provenance checks covering its reason AND all prediction metadata: partnerFacts (the cited source supports each partner fact without upgrading sales into partnership interest or customer relationships into permission), memberFacts (identify what the member actually stated versus desired target; never infer owned audience or verified credibility from niche/offer), inference (all proposed benefits and interest estimates are labeled conditional, with no unsupported premise presented as fact), conditions (unmet prerequisites remain explicit and only actual member criteria affect alignment; irrelevant demographic subsets are not mismatches). Each check needs supported plus a concise explanation citing the relevant source premise or member field, or identifying the overclaim. If no assertion of that kind is made, explicitly explain why it is not applicable and mark it supported. A failure in any check rejects that field even if the numerical estimate otherwise looks plausible. Return supported=true and empty issues ONLY when all four checks pass; otherwise provide specific actionable corrections. For claims, SELECT the field-specific spanId from assessmentSpans and reference from evidenceReferences; do not transcribe or paraphrase either quote. The system attaches the original text. Select a span once per relevant kind, not every repetition of a safely qualified point. For any member audience quantity, audit memberMetric with quantity copied exactly from assessed text, unit (followers/subscribers/attendees/audience) and channel when stated; select the exact member reference that supplies that same channel/quantity/unit, including nested requirements. For a categorical no-overlap or zero-introductions statement, audit negativeFact against explicit relevant source exclusion or observed negative evidence; ordinary offer descriptions and missing evidence cannot prove it. Use memberTarget for the member’s desired target niche or partner criteria, and memberAudience ONLY for owned/reachable distribution. Target-market overlap does not assert ownership. Never relabel a valid target comparison as an unsupported owned audience. Use partnerExpertise for the prospective partner’s delivery/identity claims and memberExpertise only for the member’s credentials. Never label a partner-sourced instructor/platform claim as memberExpertise. Capability and credibility reason spans concern the partner. Only list material asserted or presupposed risky facts, not accurate denials of interest/terms/credentials, generic unknown conditions or a correctly labeled member proposal. A supported=false claim must identify a real defect in what that selected span asserts, not say a correct proposal is unsupported because it was not offered or accepted. Also audit claims for any member-owned audience, member credentials, established partnership interest, or permission to access partner customers asserted or presupposed anywhere in that field. For each, identify kind, asserted/conditional mode, supported, a source passage ID or member field reference (empty if unsupported/conditional), and a concise explanation. "Potential exposure to your own audience" still asserts audience ownership: potential modifies exposure, not ownership. A trailing no-expressed-interest disclaimer does not cure an earlier established-interest claim. Do not summarize such a claim away as absent. Use member.audienceSize or member.ownedAudience only when present for owned reach; member.niche/offer/targetPartner are not ownership evidence. Also audit commercialTerms (who proposed/invited/offered/agreed the exact revenue-sharing term), qualificationRequirement (an actual partner-stated credential gate, not generic review), and memberAttribute (active/opted-in/etc. actually attributed to member report). For these kinds select the exact source or member reference; the system attaches its complete original text as evidenceQuote; commercialTerms also requires attribution: member_proposal, partner_invitation, partner_offer, agreement or hypothetical. Permission to propose a split cannot be audited as a partner offer; partner-provided instruction cannot become member credential requirements. Unknown audience activity/opt-in conditions are valid, but falsely attributing them to member report is not. Audit capability/credibility against fieldSubjects: they concern the prospective partner, even if member limitations affect other fields. List no unrelated claims. Keep each check explanation and claim explanation brief. When a factual wording correction leaves the same grounded incentive/alignment, retain the supported numerical estimate rather than inventing a new number or forcing null. Do not erase a supported score merely because its wording needs correction; identify the exact unsupported premise so correction can retain the conditional estimate.`,
       toolDescription: "Independently audit each score and explanation without discarding unrelated supported fields.",
-      toolName: "trust_fit_review", validate: raw => reviewContract.schema.parse(raw),
+      toolName: "trust_fit_review", validate: raw => reviewContract.validate(raw),
     });
     const audited = reviewContract.normalize(review);
     rejected = [];

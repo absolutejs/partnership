@@ -3,6 +3,38 @@
   "name": "@absolutejs/partnership",
   "releases": [
     {
+      "version": "0.17.1",
+      "date": "2026-12-03",
+      "changes": [
+        {
+          "kind": "fixed",
+          "summary": "Index nested member requirements as exact references and bind reported audience quantities to their stated units, channel, range and bounds instead of assigning an overall audience tier to a specific channel.",
+          "symbols": [
+            "scoreTrustFit",
+            "TrustFitReview",
+            "TrustFitCheckpoint",
+            "TRUST_FIT_RUBRIC"
+          ]
+        },
+        {
+          "kind": "fixed",
+          "summary": "Require source-scoped evidence for categorical non-overlap or zero-introduction claims; keep missing evidence distinct from observed negative outcomes while preserving documented exclusions.",
+          "symbols": [
+            "scoreTrustFit",
+            "TRUST_FIT_RUBRIC"
+          ]
+        },
+        {
+          "kind": "fixed",
+          "summary": "Constrain asserted audience-ownership references in the provider schema and resume explicit retries of taxonomy-only failures at independent review without regenerating paid drafts or replacing approved fields.",
+          "symbols": [
+            "scoreTrustFit",
+            "TrustFitPersistence"
+          ]
+        }
+      ]
+    },
+    {
       "changes": [
         {
           "kind": "added",

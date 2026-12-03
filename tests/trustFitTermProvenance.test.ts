@@ -4,7 +4,13 @@ import {scoreTrustFit,TrustFitCheckpointWriteError,TrustFitReviewError,type Part
 import {passingChecks} from './trustFitAuditFixture';
 const fields=['audienceOverlap','capability','credibility','mutualValue','yourFit','theirReceptiveness'] as const;
 const fixtures=await Bun.file(new URL('./fixtures/trustFitMatrixProvenance.json',import.meta.url)).json();
-const fixture=(name:string)=>structuredClone(fixtures.find((item:any)=>item.name===name));
+const fixture=(name:string)=>{
+ const value=structuredClone(fixtures.find((item:any)=>item.name===name));
+ // Re-review the retained number under the scoped-metric contract; the
+ // historical audit predated exact quantity/unit provenance.
+ if(name==='actual-member-reported-owned-audience')value.audits.theirReceptiveness.claims.push({kind:'memberMetric',spanId:'theirReceptiveness.prediction.memberContribution',mode:'asserted',supported:true,reference:'member.ownedAudience',metric:{quantity:'2,500',unit:'subscribers'},explanation:'The member explicitly reports 2,500 subscribers; no channel or verification upgrade.'});
+ return value;
+};
 const nil={score:null,reason:'Relevant evidence remains unknown.',basis:'insufficient_evidence',citations:[]};
 const basicDraft=()=>Object.fromEntries(fields.map(field=>[field,{...nil}]));
 const passingReview=()=>Object.fromEntries(fields.map(field=>[field,{supported:true,issues:[],checks:passingChecks(),claims:[]}])) as Record<string,any>;
@@ -62,7 +68,7 @@ test('shortening the source excerpt cannot hide proposal modality around the sam
  const f=fixture('direct-relevant-collaboration-invitation');const d=basicDraft();d.mutualValue=f.draft.mutualValue;const r=passingReview();r.mutualValue.claims=[{kind:'commercialTerms',quote:d.mutualValue.reason,mode:'asserted',supported:true,reference:'source-0-passage-0',evidenceQuote:'a 50/50 ticket-revenue split',attribution:'partner_offer',explanation:'The shortened quote misleadingly drops applicants may propose.'}];const result=await scoreTrustFit(f.input,ctxFor(d,r));expect(result.dimensions.mutualValue).toBeNull();expect(result.review?.rejected.find(x=>x.field==='mutualValue')?.issues.join(' ')).toContain('permission for applicants');
 });
 test('actual member-reported active opted-in status can remain qualified as not independently verified',async()=>{
- const f=fixture('actual-member-reported-owned-audience');f.input.member.ownedAudience='I own a newsletter with 2,500 active, opted-in independent bookkeepers.';const d=basicDraft();d.theirReceptiveness=f.draft.theirReceptiveness;const r=passingReview();r.theirReceptiveness={...f.audits.theirReceptiveness,claims:[...f.audits.theirReceptiveness.claims,{kind:'memberAttribute',quote:d.theirReceptiveness.prediction.assumptions[0],mode:'asserted',supported:true,reference:'member.ownedAudience',evidenceQuote:f.input.member.ownedAudience,explanation:'The active opt-in properties are explicitly member-reported; no independent verification is claimed.'}]};const result=await scoreTrustFit(f.input,ctxFor(d,r));expect(result.theirReceptiveness).toBe(0.45);
+ const f=fixture('actual-member-reported-owned-audience');f.input.member.ownedAudience='I own a newsletter with 2,500 active, opted-in subscribers who are independent bookkeepers.';const d=basicDraft();d.theirReceptiveness=f.draft.theirReceptiveness;const r=passingReview();r.theirReceptiveness={...f.audits.theirReceptiveness,claims:[...f.audits.theirReceptiveness.claims,{kind:'memberAttribute',quote:d.theirReceptiveness.prediction.assumptions[0],mode:'asserted',supported:true,reference:'member.ownedAudience',evidenceQuote:f.input.member.ownedAudience,explanation:'The active opt-in properties are explicitly member-reported; no independent verification is claimed.'}]};const result=await scoreTrustFit(f.input,ctxFor(d,r));expect(result.theirReceptiveness).toBe(0.45);
 });
 test('denying that reported count establishes activity is not an attributed activity claim',async()=>{
  const f=fixture('actual-member-reported-owned-audience');const d=basicDraft();d.theirReceptiveness=f.draft.theirReceptiveness;d.theirReceptiveness.prediction.assumptions=['The member-reported newsletter count does not establish active or opted-in subscribers.','Promotion requires a separate agreement.'];const r=passingReview();r.theirReceptiveness=f.audits.theirReceptiveness;const result=await scoreTrustFit(f.input,ctxFor(d,r));expect(result.theirReceptiveness).toBe(0.45);
