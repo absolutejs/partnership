@@ -8,6 +8,7 @@ export type {
 } from "./ai";
 export {
   scoreTrustFit,
+  TrustFitReviewError,
   type TrustFitDimensions,
   type TrustFitInput,
   type TrustFitMember,

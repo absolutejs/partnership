@@ -26,7 +26,7 @@ const stub = (object: unknown) => {
   const generateObject: GenerateObject = async (request) => {
     calls.push(request as GenerateObjectRequest<unknown>);
 
-    return { object: object as never };
+    return { object: (request.toolName === "trust_fit_review" ? {supported:true,issues:[]} : object) as never };
   };
 
   return { calls, generateObject };
@@ -70,8 +70,9 @@ describe("scoreTrustFit", () => {
     expect(payload.partner.primaryPartyName).toBe("Jane Doe");
 
     expect(result.dimensions.audienceOverlap).toBe(0.8);
-    // whyFit is truncated to REASON_MAX (600) and used as the rationale.
-    expect(result.rationale.length).toBe(600);
+    // Complete reasoning is retained, including text beyond the old 600-char cap.
+    expect(result.rationale.length).toBe(700);
+    expect(calls[1]?.toolName).toBe("trust_fit_review");
     expect(result.reasons.you).toBe("you");
   });
 

@@ -3,6 +3,22 @@
   "name": "@absolutejs/partnership",
   "releases": [
     {
+      "version": "0.14.0",
+      "date": "2026-12-03",
+      "changes": [
+        {
+          "kind": "changed",
+          "summary": "Independently audit Trust & Fit predictions with one bounded correction pass; distinguish member requirements from partner evidence and retain complete reasons. Hosts must meter the additional review/correction calls and preserve explicit review failures.",
+          "symbols": [
+            "scoreTrustFit",
+            "TrustFitReviewError",
+            "TrustFitMember",
+            "TrustFitPartner"
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.13.0",
       "date": "2026-12-03",
       "changes": [
