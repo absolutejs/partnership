@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { RECEPTIVENESS_RUBRIC } from "./receptiveness";
 import { clampDeep } from "./bounded";
 import type { PartnershipContext } from "./ai";
 
@@ -26,7 +27,7 @@ const buildSchema = <T extends string>(
     // the lengths.
     officialName: z.string().min(1),
     outServeStrategy: z.string().optional(),
-    receptivenessScore: z.number().min(0).max(1),
+    receptivenessScore: z.number().min(0).max(1).nullable(),
     relationshipType: z.enum(relationshipTypes),
     // Official primary domain (e.g. "vercel.com") — used to fix wrong logos.
     website: z.string().nullish(),
@@ -35,7 +36,7 @@ const buildSchema = <T extends string>(
 export type RelationshipClassification<T extends string = RelationshipType> = {
   officialName: string;
   outServeStrategy?: string;
-  receptivenessScore: number;
+  receptivenessScore: number | null;
   relationshipType: T;
   website?: string | null;
 };
@@ -44,7 +45,7 @@ const SYSTEM = `You classify how a sourced company relates to a member's busines
 - officialName: the company's real brand capitalization (e.g. "StackBlitz", "Vapi", "val.town"). If you don't recognize the company, return the supplied name with sensible casing — never all-lowercase unless that is the real brand styling.
 - website: the company's official primary domain only — no protocol, no "www" (e.g. "vercel.com", "contra.com", "stackblitz.com"). This powers their logo, so get it right for companies you know. Return null if you genuinely don't know it.
 - relationshipType: "complementary" (serves the same customers with a non-overlapping offer — a natural partner), "adjacent" (nearby space, partial overlap), or "competitor" (sells a directly competing product to the same buyers — a direct partnership is unlikely).
-- receptivenessScore: 0.0–1.0 — how likely this company is to actually engage if approached. Smaller, reachable companies score higher; large/slow ones and competitors score lower. This is independent of how good a target they are.
+- receptivenessScore: 0.0–1.0 or null. ${RECEPTIVENESS_RUBRIC} This provisional estimate is independent of fit and must not override a reviewed assessment.
 - outServeStrategy: REQUIRED for "competitor" (useful for "adjacent") — the concrete play to win or out-serve their clients instead of partnering (integration, migration path, an underserved segment). Omit for clean "complementary" matches.`;
 
 /** Facts about the company being classified. */

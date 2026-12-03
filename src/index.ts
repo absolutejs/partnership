@@ -152,3 +152,5 @@ export { CompanyProfileObservationSchema, type CompanyProfileObservation } from 
 
 export { summarizeMatchQuality, type MatchDecisionBin, MATCH_FEEDBACK_OPTIONS, MatchFeedbackSchema, isPartnerRecommendation, type MatchFeedback } from "./matchFeedback";
 export { assessPartnerEligibility, partnerEligibilityDecision, type PartnerEligibilityInput, type PartnerEligibilityAssessment } from "./partnerEligibility";
+
+export { RECEPTIVENESS_RUBRIC } from "./receptiveness";

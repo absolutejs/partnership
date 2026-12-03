@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { RECEPTIVENESS_RUBRIC } from "./receptiveness";
 import { createHash } from "node:crypto";
 import type { PartnershipContext } from "./ai";
 
@@ -10,6 +11,12 @@ const AssessmentSchema = z.object({
   score: z.number().min(0).max(1).nullable(), reason: z.string().min(1),
   basis: z.enum(["audience_commonality", "relevant_delivery", "identity_evidence", "two_sided_incentive", "offer_alignment", "commercial_incentive", "expressed_interest", "insufficient_evidence"]),
   citations: z.array(z.string().min(1)),
+  prediction: z.object({
+    confidence: z.enum(["high", "medium", "low"]),
+    partnerBenefit: z.string().min(1),
+    memberContribution: z.string().min(1),
+    assumptions: z.array(z.string().min(1)).min(1),
+  }).optional(),
 });
 const ALLOWED_BASIS: Record<ScoreField, readonly string[]> = {
   audienceOverlap: ["audience_commonality"], capability: ["relevant_delivery"],
@@ -34,6 +41,10 @@ const evidenceIssues = (field: ScoreField, assessment: z.infer<typeof Assessment
   if (assessment.score === null && assessment.basis !== "insufficient_evidence") issues.push("A null score must explicitly identify insufficient evidence for this dimension.");
   if (assessment.score !== null && !ALLOWED_BASIS[field].includes(assessment.basis)) issues.push(`Numeric ${field} requires one of: ${ALLOWED_BASIS[field].join(", ")}.`);
   if (assessment.score !== null && !assessment.citations.length) issues.push("Numeric estimates require exact supporting source citations.");
+  if (field === "theirReceptiveness" && assessment.score !== null) {
+    if (!assessment.prediction) issues.push("Receptiveness estimates require the inferred partner benefit, member contribution, assumptions and confidence.");
+    if (assessment.prediction?.confidence === "high" && assessment.basis !== "expressed_interest") issues.push("Indirect commercial incentives cannot establish high-confidence receptiveness.");
+  }
   for (const sourceId of assessment.citations) {
     if (!sources.some(source => source.id === sourceId)) issues.push(`Citation ${sourceId} does not identify a supplied partner source passage.`);
   }
@@ -83,8 +94,8 @@ Evaluate each field independently:
 - credibility: identity/legitimacy signals, independent of commercial readiness. A named founder linked to the exact business by a third-party source can support a qualified credibility estimate. Do not convert that into verified legal registration or proven customer outcomes.
 - mutualValue: a plausible two-sided value exchange grounded in evidenced offers or incentives. State it as a prediction, not agreed terms. Return null if neither side's relevant benefit can be grounded.
 - yourFit: predicted alignment of the partner's evidenced offer or audience with member goals. Known partial alignment or an evidenced mismatch can support a QUALIFIED estimate without all criteria being known. Explain the known basis separately from missing criteria; do not penalize absence as proof of poor fit. A missing field does not automatically invalidate other fields.
-- theirReceptiveness: predicted willingness grounded in specific relevant incentives or engagement evidence. Confirmed interest is not required for a prediction, but identity, a generic guest appearance or reachable email alone is insufficient. Never claim agreement or willingness as fact.
-All numbers are heuristic estimates in [0,1], not calibrated probabilities. A supported zero is valid. Null means there is not enough relevant evidence for THIS field, not a negative fact. Conservative abstention with an accurate explanation is valid; do not force numbers. Conversely do not discard an evidence-supported partial prediction merely because other criteria remain unknown. Use one or two concise, complete sentences per field, naming its evidence, scope and limitations. A podcast guest appearance can evidence subject-matter speaking experience, but not event-production skill or owned distribution. The proposed collaboration may involve distinct roles: assess the partner contribution, do not assume the partner must supply every production task. Describe source-stated roles and offers; never claim profiles are active or verified if only links were supplied. Every numeric score needs a field-appropriate basis and citations selecting exact passage IDs from evidenceSources. Do not transcribe, paraphrase or invent citation text; the system attaches the original passage. Cite specific relevant positive evidence for the estimate; a list of missing facts is not support. A numerical receptiveness estimate must cite expressed interest or a specific commercial incentive, never mere reachability, identity or a guest appearance. If you cannot cite such evidence, use null with insufficient_evidence. A numeric capability estimate needs relevant delivery evidence, not unrelated service claims. Do not claim "once", "no interest", "not a collaborator", "no benefit" or "does not serve founders" merely because a source is silent. Source testimonials describe claimed clients, not a proven exclusive ICP. Never infer revenue, company size, maturity or lifestyle-business status from gender, age, geography or a service-business label. Do not claim a guest bio was self-supplied or independently verified unless the source establishes its authorship or verification. Sources showing an offer do not establish that it is the partner's only offer. Do not import other fields' unverified claims.`;
+- theirReceptiveness: ${RECEPTIVENESS_RUBRIC} A numeric assessment must include prediction: confidence, inferred partnerBenefit, memberContribution grounded in the member input, and explicit assumptions. Use commercial_incentive for an inferred benefit and expressed_interest only for directly evidenced relevant interest. Use low confidence for sparse indirect signals; high confidence requires direct relevant interest. Source citations support the premises, not the inference or exact percentage. Keep both premises and inference clear in the reason.
+All numbers are heuristic estimates in [0,1], not calibrated probabilities. A supported zero is valid. Null means there is not enough relevant evidence for THIS field, not a negative fact. Conservative abstention with an accurate explanation is valid; do not force numbers. Conversely do not discard an evidence-supported partial prediction merely because other criteria remain unknown. Use one or two concise, complete sentences per field, naming its evidence, scope and limitations. A podcast guest appearance can evidence subject-matter speaking experience, but not event-production skill or owned distribution. The proposed collaboration may involve distinct roles: assess the partner contribution, do not assume the partner must supply every production task. Describe source-stated roles and offers; never claim profiles are active or verified if only links were supplied. Every numeric score needs a field-appropriate basis and citations selecting exact passage IDs from evidenceSources. Do not transcribe, paraphrase or invent citation text; the system attaches the original passage. Cite specific relevant positive evidence for the estimate; a list of missing facts is not support. A numerical receptiveness estimate must cite the partner facts underlying a specific inferred commercial incentive or relevant expressed interest. The commercial incentive can be inferred across partner facts and the member offer; it need not be a direct source quote. If no such connection can reasonably be made, use null with insufficient_evidence and explain which essential premise is missing. A numeric capability estimate needs relevant delivery evidence, not unrelated service claims. Do not claim "once", "no interest", "not a collaborator", "no benefit" or "does not serve founders" merely because a source is silent. Source testimonials describe claimed clients, not a proven exclusive ICP. Never infer revenue, company size, maturity or lifestyle-business status from gender, age, geography or a service-business label. Do not claim a guest bio was self-supplied or independently verified unless the source establishes its authorship or verification. Sources showing an offer do not establish that it is the partner's only offer. Do not import other fields' unverified claims.`;
 
 /** Facts about the member (the party seeking the partnership). */
 export type TrustFitMember = {
@@ -164,7 +175,7 @@ export const scoreTrustFit = async (
     },
   });
 
-  const inputHash = createHash("sha256").update(JSON.stringify({ payload, rubric: RUBRIC, schema: z.toJSONSchema(TrustFitSchema), model: ctx.model ?? DEFAULT_MODEL, checkpointVersion: 1 })).digest("hex");
+  const inputHash = createHash("sha256").update(JSON.stringify({ payload, rubric: RUBRIC, schema: z.toJSONSchema(TrustFitSchema), model: ctx.model ?? DEFAULT_MODEL, checkpointVersion: 2 })).digest("hex");
   const decoded = CheckpointSchema.safeParse(persistence?.state);
   const resumed = decoded.success && decoded.data.inputHash === inputHash ? decoded.data : undefined;
   let parsed: Draft | undefined = resumed?.draft;
@@ -179,7 +190,7 @@ export const scoreTrustFit = async (
     try {
     if (!(resumed?.phase === "review" && resumed.pass === pass && parsed)) {
     const { object } = await ctx.generateObject({
-      feature: "trustFit", maxTokens: 2000,
+      feature: "trustFit", maxTokens: 4000,
       messages: [{ content: payload, role: "user" }, ...(parsed ? [{ content: JSON.stringify({ previousDraft: parsed, approvedFields: Object.keys(approved), requiredCorrections: rejected }), role: "user" as const }] : [])],
       model: ctx.model ?? (pass === 0 ? DEFAULT_MODEL : DEFAULT_REVIEW_MODEL),
       schema: z.toJSONSchema(TrustFitSchema),
@@ -193,10 +204,10 @@ export const scoreTrustFit = async (
     if (!parsed) throw Error("Scoring review draft missing");
     const pending = FIELDS.filter(field => !approved[field]);
     const { object: review } = await ctx.generateObject({
-      feature: "trustFitReview", maxTokens: 1400,
+      feature: "trustFitReview", maxTokens: 2400,
       messages: [{ content: JSON.stringify({ context: JSON.parse(payload), draft: parsed, fieldsToReview: pending }), role: "user" }],
       model: ctx.model ?? DEFAULT_REVIEW_MODEL, schema: z.toJSONSchema(TrustFitReviewSchema),
-      systemPrompt: `Independently fact-check each requested field and its reason using the same rubric as generation: ${RUBRIC} Check that each selected passage actually supports the selected basis and numerical claim, not merely that the text exists. A reason saying no supporting incentives are evidenced cannot justify non-null receptiveness. Reject only factual overclaims, cross-party contamination, rubric violations or unsupported scores. Do not demand exact numerical calibration, a different stylistic explanation, new research for stated unknowns, or a score instead of justified abstention. Do not invent evidence in your critique. A defect in one field must not reject another field with an independently valid reason. For each field return supported=true and empty issues if acceptable; otherwise provide specific evidence-based corrections.`,
+      systemPrompt: `Independently fact-check each requested field and its reason using the same rubric as generation: ${RUBRIC} Check that each selected passage actually supports the selected basis and numerical claim, not merely that the text exists. Audit the facts AND the inference separately: citations must support the partner premises, member input must support the proposed contribution, and the inferred benefit must be plausible and conditional. Do not require a source to state the inferred incentive or exact percentage. Challenge unjustified abstention: reject a null receptiveness assessment when its only basis is missing explicit interest, exact prior deal structure, or unknown terms despite a grounded plausible incentive. A null remains valid where the necessary premises are absent. Reject numeric receptiveness based only on contactability or generic profit-seeking, or contradictory reasoning that denies its own inferred incentive. Reject only factual overclaims, cross-party contamination, rubric violations or unsupported scores. Do not demand exact numerical calibration, a different stylistic explanation, new research for stated unknowns, or a score instead of justified abstention. Do not invent evidence in your critique. A defect in one field must not reject another field with an independently valid reason. For each field return supported=true and empty issues if acceptable; otherwise provide specific evidence-based corrections.`,
       toolDescription: "Independently audit each score and explanation without discarding unrelated supported fields.",
       toolName: "trust_fit_review", validate: raw => TrustFitReviewSchema.parse(raw),
     });

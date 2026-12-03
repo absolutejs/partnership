@@ -3,6 +3,35 @@
   "name": "@absolutejs/partnership",
   "releases": [
     {
+      "version": "0.16.0",
+      "date": "2026-12-03",
+      "changes": [
+        {
+          "kind": "fixed",
+          "summary": "Assess inferred commercial incentives without requiring expressed interest; review both unjustified abstention and unsupported claims using one shared receptiveness definition.",
+          "symbols": [
+            "scoreTrustFit",
+            "RECEPTIVENESS_RUBRIC"
+          ]
+        },
+        {
+          "kind": "added",
+          "summary": "Retain confidence, inferred partner benefit, member contribution and assumptions on reviewed receptiveness estimates; reject missing uncertainty metadata and high confidence based only on indirect incentives.",
+          "symbols": [
+            "TrustFitReview"
+          ]
+        },
+        {
+          "kind": "changed",
+          "summary": "RelationshipClassification.receptivenessScore is now number | null; discovery classification can abstain instead of forcing a fabricated score. Consumers must preserve null rather than converting it to zero.",
+          "symbols": [
+            "classifyRelationship",
+            "RelationshipClassification"
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.15.1",
       "date": "2026-12-03",
       "changes": [

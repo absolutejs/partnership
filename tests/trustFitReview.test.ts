@@ -62,3 +62,31 @@ test('checkpoint write failure stops before another provider call',async()=>{
  let calls=0;const ctx:PartnershipContext={generateObject:async request=>{calls++;return{object:request.validate!(draft())}}};
  await expect(scoreTrustFit({member:{},partner:{evidence}},ctx,{save:async()=>{throw Error('DB down')}})).rejects.toThrow('checkpoint could not be saved');expect(calls).toBe(1);
 });
+
+test('inferred commercial benefit survives review without expressed interest and retains uncertainty', async()=>{
+ const prompts:string[]=[];
+ const prediction={confidence:'low',partnerBenefit:'Potential qualified consulting inquiries from educational content.',memberContribution:'Member proposes founder education and revenue sharing.',assumptions:['Relevant business owners would attend; conversion and acceptance are unverified.']};
+ const ctx:PartnershipContext={generateObject:async request=>{prompts.push(request.systemPrompt);const d=draft();Object.assign(d.theirReceptiveness,{score:0.35,basis:'commercial_incentive',reason:'Their consulting offer could benefit from relevant inquiries through your education proposal; this is inferred, not expressed interest.',citations:[citation],prediction});return{object:request.validate!(request.toolName==='trust_fit_review'?review():d)}}};
+ const result=await scoreTrustFit({member:{offer:'Founder education and revenue sharing'},partner:{evidence}},ctx);
+ expect(result.theirReceptiveness).toBe(0.35);expect(result.review?.assessments?.theirReceptiveness?.prediction).toEqual(prediction);
+ for(const prompt of prompts)expect(prompt).toContain('The source need not explicitly state that incentive');
+ expect(prompts[1]).toContain('Challenge unjustified abstention');
+});
+
+test.each(['missing-prediction','false-high-confidence'])('review approval cannot bypass %s uncertainty checks',async problem=>{
+ const ctx:PartnershipContext={generateObject:async request=>{const d=draft();Object.assign(d.theirReceptiveness,{score:0.7,basis:'commercial_incentive',citations:[citation],...(problem==='false-high-confidence'?{prediction:{confidence:'high',partnerBenefit:'Potential consulting revenue.',memberContribution:'Educational content.',assumptions:['Unconfirmed terms.']}}:{})});return{object:request.validate!(request.toolName==='trust_fit_review'?review():d)}}};
+ const result=await scoreTrustFit({member:{},partner:{evidence}},ctx);
+ expect(result.theirReceptiveness).toBeNull();expect(result.review?.rejected.some(r=>r.field==='theirReceptiveness')).toBe(true);expect(result.dimensions.credibility).toBe(0.7);
+});
+
+test('unjustified abstention can be corrected without changing already approved fit',async()=>{
+ let pass=0;const ctx:PartnershipContext={generateObject:async request=>{if(request.toolName==='trust_fit_review')return{object:request.validate!(review(pass===1?['theirReceptiveness']:[]))};pass++;const d=draft();if(pass===2){d.yourFit.score=0.9;Object.assign(d.theirReceptiveness,{score:0.3,basis:'commercial_incentive',citations:[citation],reason:'Possible consulting leads, conditional on audience relevance.',prediction:{confidence:'low',partnerBenefit:'Consulting leads.',memberContribution:'Founder education.',assumptions:['Audience suitability not established.']}})}return{object:request.validate!(d)}}};
+ const result=await scoreTrustFit({member:{offer:'Founder education'},partner:{evidence}},ctx);expect(result.theirReceptiveness).toBe(0.3);expect(result.yourFit).toBe(0.4);
+});
+
+test('direct interest and supported zero are valid and completed checkpoints retain prediction metadata',async()=>{
+ let state:unknown;let calls=0;
+ const ctx:PartnershipContext={generateObject:async request=>{calls++;const d=draft();Object.assign(d.theirReceptiveness,{score:0,basis:'expressed_interest',reason:'They explicitly declined this proposed collaboration.',citations:[citation],prediction:{confidence:'high',partnerBenefit:'No accepted benefit for this proposal.',memberContribution:'Proposed educational collaboration.',assumptions:['Their stated decision remains current.']}});return{object:request.validate!(request.toolName==='trust_fit_review'?review():d)}}};
+ const input={member:{offer:'Education'},partner:{evidence:{text:'We decline this educational collaboration.'}}};const persistence={get state(){return state},save:async(next:unknown)=>{state=next}};
+ const first=await scoreTrustFit(input,ctx,persistence);const again=await scoreTrustFit(input,ctx,persistence);expect(first.theirReceptiveness).toBe(0);expect(again).toEqual(first);expect(calls).toBe(2);
+});
