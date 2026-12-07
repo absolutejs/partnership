@@ -21,6 +21,12 @@ test("failed evidence selection cannot introduce a new source", async () => {
   const accepted = await assessCommercialOpportunity({ evidence, policy: "" }, calls({ status: "ready", plan: candidate, question: null }));
   expect(accepted.status === "ready" && accepted.plan.recipientEvidence).toEqual(plan.recipientEvidence);
 });
+test("unresolvable optional proof falls back to a prepared deliverable", async () => {
+  const selected = { ...plan, recipientEvidence: 1, senderEvidence: "2", comparableResult: "absent" };
+  const result = await assessCommercialOpportunity({ evidence, policy: "" }, calls({ status: "ready", plan: selected, question: null }));
+  expect(result.status === "ready" && result.plan).toEqual(plan);
+});
+
 test("never offer an absent deliverable and review every repair", async () => {
   const input = { evidence, policy: "", plan, hypothesis: false, copyIssues: () => [] };
   await expect(writeCommercialOutreach(input, calls())).rejects.toThrow("prepared deliverable");
