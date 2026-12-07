@@ -5,6 +5,19 @@
 		{
 			"changes": [
 				{
+					"kind": "fixed",
+					"summary": "Route oversized resource copy through bounded revision and recheck it before approval.",
+					"symbols": [
+						"writeCommercialOutreach"
+					]
+				}
+			],
+			"date": "2026-12-07",
+			"version": "0.19.3"
+		},
+		{
+			"changes": [
+				{
 					"kind": "changed",
 					"summary": "Review prepared-resource outreach using host-defined copy limits, permission wording and semantic checks, and return the rejected draft when review holds.",
 					"symbols": [

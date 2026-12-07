@@ -95,7 +95,7 @@ export async function writeCommercialOutreach(input: {
   const permissionAsk = input.deliverable?.permissionAsk?.trim();
   const withinWords = (limit: number) => {
     if (!Number.isSafeInteger(limit) || limit < 1) throw Error("Invalid copy word limit.");
-    return z.string().trim().regex(new RegExp(`^(?:[^\\s]+\\s+){0,${limit-1}}[^\\s]+$`)).describe(`At most ${limit} words.`);
+    return z.string().trim().min(1).describe(`At most ${limit} words.`);
   };
   const assetFields = assetCopyLimits ? AssetCopy.extend({
     subject: withinWords(assetCopyLimits.subjectWords),
@@ -124,6 +124,13 @@ export async function writeCommercialOutreach(input: {
   const reviewSchema = assetOnly && permissionAsk ? AssetVerdict : Verdict;
   for (let pass = 0; pass < 3; pass++) {
     const mechanical = [...copyIssues(draft)];
+    if (assetOnly && assetCopyLimits) {
+      const words = (text: string) => text.trim().split(/\s+/u).length;
+      if (words(draft.subject) > assetCopyLimits.subjectWords)
+        mechanical.push(`Shorten the subject to at most ${assetCopyLimits.subjectWords} words.`);
+      if (draft.paragraphs.slice(0, 2).some(section => words(section) > assetCopyLimits.sectionWords))
+        mechanical.push(`Shorten each proposal and use section to at most ${assetCopyLimits.sectionWords} words.`);
+    }
     if (permissionAsk && (draft.paragraphs.slice(0, -1).some(p => p.includes("?")) ||
       draft.paragraphs.some(p => /\b(?:attached|enclosed|attachment)\b/iu.test(p))))
       mechanical.push("The host supplies the only ask. The resource is available on request and is not attached.");

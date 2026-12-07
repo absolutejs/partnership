@@ -57,3 +57,11 @@ test("the host owns the permission ask and an unsent worksheet cannot be called 
   const result = await writeCommercialOutreach(input, calls(asset, { ...pass, revision: revised }, { ...pass, revision: null }));
   expect(result.status === "ready" && result.draft.paragraphs).toEqual([revised.proposal, revised.use, input.deliverable.permissionAsk]);
 });
+
+test("oversized resource copy can be repaired before approval", async () => {
+  const input = { evidence, policy: "", plan, hypothesis: true, copyIssues: () => [], assetCopyLimits: { subjectWords: 2, sectionWords: 5 }, deliverable: { title: "Repair plan", content: "Stage shuttles." } };
+  const draft = { subject: "many extra words", proposal: "We could stage shuttles.", use: "Measure downtime.", ask: "Want the plan?" };
+  const repaired = { ...draft, subject: "Shuttle repairs" };
+  const result = await writeCommercialOutreach(input, calls(draft, { issues: [], revision: repaired }, { issues: [], revision: null }));
+  expect(result.status === "ready" && result.draft.subject).toBe(repaired.subject);
+});
