@@ -65,3 +65,16 @@ test("oversized resource copy can be repaired before approval", async () => {
   const result = await writeCommercialOutreach(input, calls(draft, { issues: [], revision: repaired }, { issues: [], revision: null }));
   expect(result.status === "ready" && result.draft.subject).toBe(repaired.subject);
 });
+
+test("a disputed payoff needs matching verbatim evidence and no other defects", async () => {
+  const resource = "Count repairs by service site before choosing where to restock.";
+  const input = { evidence, policy: "", plan, hypothesis: true, copyIssues: () => [], deliverable: { title: "Stock plan", content: resource, permissionAsk: "Want the stock plan?" } };
+  const note = { subject: "Stock by site", proposal: "Could spare shuttles reduce loom downtime?", use: "The worksheet counts repairs by site so you can choose where to restock." };
+  const clear = { issue: null };
+  const verdict = { recipientFit: clear, claimSupport: clear, deliverableUse: { issue: "Lists contents." }, singleAsk: clear, revision: null };
+  const support = { supported: true, emailQuote: note.use, resourceQuote: resource };
+  expect((await writeCommercialOutreach(input, calls(note, verdict, support))).status).toBe("ready");
+  for (const failed of [{ ...support, supported: false }, { ...support, resourceQuote: "invented" }, { ...support, emailQuote: "" }])
+    expect((await writeCommercialOutreach(input, calls(note, verdict, failed))).status).toBe("held");
+  expect((await writeCommercialOutreach(input, calls(note, { ...verdict, singleAsk: { issue: "Asks for two actions." } }))).status).toBe("held");
+});

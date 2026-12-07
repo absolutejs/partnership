@@ -6,6 +6,19 @@
 			"changes": [
 				{
 					"kind": "fixed",
+					"summary": "Verify disputed resource uses against quoted evidence and distinguish opportunity questions from additional requests.",
+					"symbols": [
+						"writeCommercialOutreach"
+					]
+				}
+			],
+			"date": "2026-12-07",
+			"version": "0.19.5"
+		},
+		{
+			"changes": [
+				{
+					"kind": "fixed",
 					"summary": "Review only deliverable copy and its supporting material so private planning notes cannot create spurious copy findings.",
 					"symbols": [
 						"writeCommercialOutreach"
