@@ -31,11 +31,14 @@ test("never offer an absent deliverable and review every repair", async () => {
   const input = { evidence, policy: "", plan, hypothesis: false, copyIssues: () => [] };
   await expect(writeCommercialOutreach(input, calls())).rejects.toThrow("prepared deliverable");
   const deliverable = { title: "Stocking plan", content: "Stage shuttles at service sites." };
-  const repaired = { ...draft, subject: "shuttle stocking" };
-  const result = await writeCommercialOutreach({ ...input, deliverable }, calls(draft, { issues: ["weak subject"], revision: repaired }, { issues: [], revision: null }));
+  const slots = { subject: "loom downtime", proposal: "Your repair sites could test a small stocking pilot.", use: "The plan identifies the first replacement shuttles to stock.", ask: "Want the stocking plan?" };
+  const revision = { ...slots, subject: "shuttle stocking" };
+  const repaired = { subject: revision.subject, paragraphs: [revision.proposal, revision.use, revision.ask] };
+  const result = await writeCommercialOutreach({ ...input, deliverable }, calls(slots, { issues: ["weak subject"], revision }, { issues: [], revision: null }));
   expect(result).toEqual({ status: "ready", draft: repaired });
-  const held = await writeCommercialOutreach({ ...input, deliverable, copyIssues: () => ["copy too long"] }, calls(draft, { issues: [], revision: null }));
+  const held = await writeCommercialOutreach({ ...input, deliverable, copyIssues: () => ["copy too long"] }, calls(slots, { issues: [], revision: null }));
   expect(held.status).toBe("held");
+  expect(held.status === "held" && held.rejectedDraft.paragraphs).toEqual([slots.proposal, slots.use, slots.ask]);
 });
 
 test("a comparable outcome does not establish a promised asset", async () => {
@@ -44,4 +47,13 @@ test("a comparable outcome does not establish a promised asset", async () => {
     evidence, policy: "", hypothesis: false, copyIssues: () => [],
   }, calls({ subject: "shuttle repairs", paragraphs: ["A workshop saved six hours.", "Want me to send the kit spec?"] }, { issues: [], revision: null }));
   expect(result.status).toBe("held");
+});
+
+test("the host owns the permission ask and an unsent worksheet cannot be called attached", async () => {
+  const input = { evidence, policy: "", plan, hypothesis: true, copyIssues: () => [], deliverable: { title: "Repair plan", content: "Stage shuttles.", permissionAsk: "Want the repair plan?" } };
+  const asset = { subject: "Repair plan", proposal: "Your team could stage spare shuttles.", use: "The attached plan lists service sites." };
+  const revised = { ...asset, use: "The plan lists the service sites to try." };
+  const pass = { recipientFit: { issue: null }, claimSupport: { issue: null }, deliverableUse: { issue: null }, singleAsk: { issue: null } };
+  const result = await writeCommercialOutreach(input, calls(asset, { ...pass, revision: revised }, { ...pass, revision: null }));
+  expect(result.status === "ready" && result.draft.paragraphs).toEqual([revised.proposal, revised.use, input.deliverable.permissionAsk]);
 });
