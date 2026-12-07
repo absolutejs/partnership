@@ -161,3 +161,6 @@ export { TRUST_FIT_RUBRIC } from "./trustFit";
 
 export { validateTrustFitReview, recordedPartnershipScore, partnershipScoreOverall } from "./assessment";
 export { transformOutreach, type OutreachChannel, type OutreachTransformInput, type OutreachTransformResult } from "./outreachTransform";
+export { prepareOutreachOpportunity, type OutreachDecision, type OutreachResearchAttempt, type OutreachResearchRoute } from "./prepareOutreachOpportunity";
+export { assessCommercialOpportunity, type CommercialOpportunity, type OutreachEvidence } from "./commercialOutreach";
+export { writeCommercialOutreach } from "./commercialOutreach";
