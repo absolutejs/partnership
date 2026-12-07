@@ -73,8 +73,26 @@ test("a disputed payoff needs matching verbatim evidence and no other defects", 
   const clear = { issue: null };
   const verdict = { recipientFit: clear, claimSupport: clear, deliverableUse: { issue: "Lists contents." }, singleAsk: clear, revision: null };
   const support = { supported: true, emailQuote: note.use, resourceQuote: resource };
-  expect((await writeCommercialOutreach(input, calls(note, verdict, support))).status).toBe("ready");
+  expect((await writeCommercialOutreach(input, calls(note, verdict, support, { usefulOutcome: true, unsupportedPromises: [], sharedTerms: ["repairs", "restock"] }))).status).toBe("ready");
+  expect((await writeCommercialOutreach(input, calls(note, verdict, support, { usefulOutcome: true, unsupportedPromises: ["lifetime purchases"], sharedTerms: ["repairs", "restock"] }))).status).toBe("held");
+  expect((await writeCommercialOutreach(input, calls(note, verdict, support, { usefulOutcome: true, unsupportedPromises: [], sharedTerms: ["your", "invented"] }))).status).toBe("held");
   for (const failed of [{ ...support, supported: false }, { ...support, resourceQuote: "invented" }, { ...support, emailQuote: "" }])
     expect((await writeCommercialOutreach(input, calls(note, verdict, failed))).status).toBe("held");
   expect((await writeCommercialOutreach(input, calls(note, { ...verdict, singleAsk: { issue: "Asks for two actions." } }))).status).toBe("held");
+});
+
+test("prior messages are reserved for novelty and cannot become claims in the current draft", async () => {
+  const proposed = { subject: "loom downtime", paragraphs: ["Compare repairs by site to choose where to restock.", "Want the stock plan?"] };
+  const previous = [{ body: "Someone reported unlimited demand." }];
+  const input = { evidence, plan, history: previous, policy: "", copyIssues: () => [], hypothesis: true, deliverable: { title: "Plan", content: "Compare repairs by site." } };
+  const note = { subject: proposed.subject, proposal: proposed.paragraphs[0], use: "Use the result for the next restock.", ask: proposed.paragraphs[1] };
+  const ctx: PartnershipContext = { async generateObject(req) {
+    const data = JSON.parse(req.messages[0]!.content as string);
+    if (req.toolName === "compose_partner_note") return { object: req.validate(note) };
+    if (req.toolName === "review_partner_note") { expect(data.history).toBeUndefined(); return { object: req.validate({ issues: [], revision: null }) }; }
+    expect(req.toolName).toBe("verify_followup_value"); expect(data.previous).toEqual(previous);
+    return { object: req.validate({ newValueQuote: "Compare repairs by site", issue: null }) };
+  } };
+  expect((await writeCommercialOutreach(input, ctx)).status).toBe("ready");
+  expect((await writeCommercialOutreach(input, calls(note, { issues: [], revision: null }, { newValueQuote: null, issue: "Same restock decision." }))).status).toBe("held");
 });

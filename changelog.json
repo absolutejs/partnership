@@ -6,6 +6,19 @@
 			"changes": [
 				{
 					"kind": "fixed",
+					"summary": "Verify disputed resource promises against visible document text, return specific defects for revision, and assess follow-up novelty separately from current-copy grounding.",
+					"symbols": [
+						"writeCommercialOutreach"
+					]
+				}
+			],
+			"date": "2026-12-07",
+			"version": "0.19.6"
+		},
+		{
+			"changes": [
+				{
+					"kind": "fixed",
 					"summary": "Verify disputed resource uses against quoted evidence and distinguish opportunity questions from additional requests.",
 					"symbols": [
 						"writeCommercialOutreach"
