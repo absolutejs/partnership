@@ -96,3 +96,20 @@ test("prior messages are reserved for novelty and cannot become claims in the cu
   expect((await writeCommercialOutreach(input, ctx)).status).toBe("ready");
   expect((await writeCommercialOutreach(input, calls(note, { issues: [], revision: null }, { newValueQuote: null, issue: "Same restock decision." }))).status).toBe("held");
 });
+
+test("a compact alternative passing host mechanics receives independent review before release", async () => {
+  const input = { includeCompactAlternative: true, plan: { ...plan, comparableResult: { source: "case", quote: "One workshop saved six hours." } }, hypothesis: true, policy: "", evidence, copyIssues: (note: { paragraphs: string[] }) => note.paragraphs.join(" ").includes("excess") ? ["Over budget"] : [] };
+  const primary = { ...draft, paragraphs: ["excess", "Which site would you choose?"] };
+  const compact = { ...draft, paragraphs: ["Use the depot repair bay for a morning trial.", "Want the repair plan?"] };
+  const seen: string[] = [];
+  const result = await writeCommercialOutreach(input, {
+    async generateObject(request) {
+      if (request.toolName === "compose_partner_note") return { object: request.validate({ primary, compact }) };
+      const { draft } = JSON.parse(request.messages[0]!.content as string);
+      seen.push(draft.paragraphs[0]);
+      return { object: request.validate({ issues: ["Unsupported claim"], revision: null }) };
+    },
+  });
+  expect(seen).toEqual([compact.paragraphs[0]]);
+  expect(result.status).toBe("held");
+});

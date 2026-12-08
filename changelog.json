@@ -5,6 +5,19 @@
 		{
 			"changes": [
 				{
+					"kind": "added",
+					"summary": "Allow a compact alternative to enter the normal independent review when the primary outreach copy fails host checks.",
+					"symbols": [
+						"writeCommercialOutreach"
+					]
+				}
+			],
+			"date": "2026-12-08",
+			"version": "0.19.7"
+		},
+		{
+			"changes": [
+				{
 					"kind": "fixed",
 					"summary": "Verify disputed resource promises against visible document text, return specific defects for revision, and assess follow-up novelty separately from current-copy grounding.",
 					"symbols": [
