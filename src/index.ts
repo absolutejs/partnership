@@ -163,4 +163,4 @@ export { validateTrustFitReview, recordedPartnershipScore, partnershipScoreOvera
 export { transformOutreach, type OutreachChannel, type OutreachTransformInput, type OutreachTransformResult } from "./outreachTransform";
 export { prepareOutreachOpportunity, type OutreachDecision, type OutreachResearchAttempt, type OutreachResearchRoute } from "./prepareOutreachOpportunity";
 export { assessCommercialOpportunity, type CommercialOpportunity, type OutreachEvidence } from "./commercialOutreach";
-export { writeCommercialOutreach } from "./commercialOutreach";
+export { claimsMeasureSettlesDecision, writeCommercialOutreach } from "./commercialOutreach";

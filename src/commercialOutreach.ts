@@ -88,11 +88,11 @@ type CommercialCopy = z.infer<typeof Copy>;
  * The independent reviewer evaluates the actual copy the recipient will read. */
 // Match explicit claims of decisiveness. Qualified uses and observations of the measure
 // itself remain eligible for independent review.
-function claimsMeasureSettlesDecision(text: string) {
-  return text.split(/[.!?;,:\n]/u).some(clause => {
-    const predicate = /\b(?:would|will|can)\s+(?:show|prove|establish|determine|settle|tell (?:us|you))\s+whether\s+/iu.exec(clause);
+export function claimsMeasureSettlesDecision(text: string): boolean {
+  return text.split(/[.!?;:\n]/u).some(clause => {
+    const predicate = /(?:\b(?:would|will|can)\s+(?:show|prove|establish|determine|settle|tell (?:us|you))|,\s*(?:showing|proving|establishing|determining|settling))\s+whether\s+/iu.exec(clause);
     if (!predicate) return false;
-    const subject = clause.slice(0, predicate.index);
+    const subject = clause.slice(0, predicate.index).split(",").at(-1) ?? "";
     const decision = clause.slice(predicate.index + predicate[0].length);
     return /\b(?:share|proportion|percentage|count|rate|result|number|measure|comparison|change)s?\b/iu.test(subject)
       && /\b(?:is|was|would be) worth(?:while|\s+(?:repeating|continuing|expanding|renewing|funding))\b|\bshould (?:repeat|continue|expand|renew|fund)\b/iu.test(decision);

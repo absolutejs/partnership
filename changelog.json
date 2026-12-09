@@ -5,6 +5,19 @@
 		{
 			"changes": [
 				{
+					"kind": "added",
+					"summary": "Expose the measurement claim check for hosts reviewing edited drafts.",
+					"symbols": [
+						"claimsMeasureSettlesDecision"
+					]
+				}
+			],
+			"date": "2026-12-09",
+			"version": "0.19.9"
+		},
+		{
+			"changes": [
+				{
 					"kind": "fixed",
 					"summary": "Restrict comparable results to host-approved evidence, check measurement claims during draft selection and repair, and preserve conditions through outreach edits.",
 					"symbols": [

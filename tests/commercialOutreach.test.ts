@@ -138,11 +138,14 @@ test("comparison measures remain observations through selection and repair", asy
   const pass = { issues: [], revision: null };
   const selected = await writeCommercialOutreach({ ...input, includeCompactAlternative: true }, calls({ primary, compact }, pass));
   expect(selected.status === "ready" && selected.draft.paragraphs[1]).toBe(compact.use);
+  const participle = { ...primary, use: "Record how many teams report their repair count increased, showing whether the session is worth repeating." };
+  expect((await writeCommercialOutreach(input, calls(participle, pass))).status).toBe("held");
   const repair = await writeCommercialOutreach(input, calls(compact, { issues: ["Clarify the time frame."], revision: primary }, pass));
   expect(repair.status).toBe("held");
   for (const use of [
     "The repair count would show whether any repairs happened.",
     "The repair count can help you decide whether the session is worth repeating.",
+    "Review that count together when deciding whether to repeat.",
     "The repair count alone cannot show whether the session is worth repeating.",
   ]) expect((await writeCommercialOutreach(input, calls({ ...primary, use }, pass))).status).toBe("ready");
   const agreed = { ...input, measurementInformsDecisionOnly: false, deliverable: { ...input.deliverable, content: "The team agreed to repeat if more than half of crews record an increase." } };
