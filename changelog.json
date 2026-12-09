@@ -6,6 +6,19 @@
 			"changes": [
 				{
 					"kind": "fixed",
+					"summary": "Constrain source selections to available passage IDs and resolve a labeled ID to its original attributed text.",
+					"symbols": [
+						"reviewOpportunityApplication"
+					]
+				}
+			],
+			"date": "2026-12-09",
+			"version": "0.20.2"
+		},
+		{
+			"changes": [
+				{
+					"kind": "fixed",
 					"summary": "Distinguish a documented comparable customer situation from an isolated metric and flag invitations to review an unprepared resource.",
 					"symbols": [
 						"reviewOpportunityApplication"
