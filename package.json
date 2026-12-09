@@ -19,7 +19,7 @@
     "changelog.json",
     "dist"
   ],
-  "license": "BSL-1.1",
+  "license": "BUSL-1.1",
   "main": "./dist/index.js",
   "name": "@absolutejs/partnership",
   "publishConfig": {
@@ -39,7 +39,7 @@
   },
   "type": "module",
   "types": "./dist/index.d.ts",
-  "version": "0.20.4",
+  "version": "0.20.5",
   "absolutejs": {
     "manifestContract": 2
   },
