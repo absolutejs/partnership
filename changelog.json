@@ -5,6 +5,21 @@
 		{
 			"changes": [
 				{
+					"kind": "fixed",
+					"summary": "Restrict comparable results to host-approved evidence, check measurement claims during draft selection and repair, and preserve conditions through outreach edits.",
+					"symbols": [
+						"assessCommercialOpportunity",
+						"writeCommercialOutreach",
+						"transformOutreach"
+					]
+				}
+			],
+			"date": "2026-12-09",
+			"version": "0.19.8"
+		},
+		{
+			"changes": [
+				{
 					"kind": "added",
 					"summary": "Allow a compact alternative to enter the normal independent review when the primary outreach copy fails host checks.",
 					"symbols": [

@@ -113,3 +113,38 @@ test("a compact alternative passing host mechanics receives independent review b
   expect(seen).toEqual([compact.paragraphs[0]]);
   expect(result.status).toBe("held");
 });
+
+test("only unambiguous host-authorized evidence can become a sender result", async () => {
+  const resultEvidence = { id: "repair-log", text: "We repaired three shuttles at the trial site." };
+  const sources = [...evidence, resultEvidence];
+  async function selectProof(key: number, ids?: string[], facts = sources) {
+    const selected = { ...plan, senderEvidence: "2", recipientEvidence: "1", comparableResult: key };
+    const result = await assessCommercialOpportunity({ evidence: facts, policy: "", comparableResultSourceIds: ids },
+      calls({ status: "ready", plan: selected, question: null }));
+    return result.status === "ready" && result.plan.comparableResult;
+  }
+  expect(await selectProof(3, [resultEvidence.id])).toEqual({ source: resultEvidence.id, quote: resultEvidence.text });
+  expect(await selectProof(1, [resultEvidence.id])).toBeNull();
+  expect(await selectProof(3, [])).toBeNull();
+  expect(await selectProof(3, [resultEvidence.id], [...sources, { ...resultEvidence, text: "An unrelated operator ran a trial." }])).toBeNull();
+});
+
+test("comparison measures remain observations through selection and repair", async () => {
+  const input = { evidence, plan, policy: "", hypothesis: true, measurementInformsDecisionOnly: true, copyIssues: () => [],
+    deliverable: { title: "Trial worksheet", content: "Record the number of completed repairs at 60 days." } };
+  const primary = { subject: "Repair trials", proposal: "Could your crew try this during its next service visit?",
+    use: "At 60 days, the share of teams whose completed repair count increased would show whether the session is worth repeating.", ask: "Want the trial worksheet?" };
+  const compact = { ...primary, use: "Check at 60 days whether the crew completed another repair." };
+  const pass = { issues: [], revision: null };
+  const selected = await writeCommercialOutreach({ ...input, includeCompactAlternative: true }, calls({ primary, compact }, pass));
+  expect(selected.status === "ready" && selected.draft.paragraphs[1]).toBe(compact.use);
+  const repair = await writeCommercialOutreach(input, calls(compact, { issues: ["Clarify the time frame."], revision: primary }, pass));
+  expect(repair.status).toBe("held");
+  for (const use of [
+    "The repair count would show whether any repairs happened.",
+    "The repair count can help you decide whether the session is worth repeating.",
+    "The repair count alone cannot show whether the session is worth repeating.",
+  ]) expect((await writeCommercialOutreach(input, calls({ ...primary, use }, pass))).status).toBe("ready");
+  const agreed = { ...input, measurementInformsDecisionOnly: false, deliverable: { ...input.deliverable, content: "The team agreed to repeat if more than half of crews record an increase." } };
+  expect((await writeCommercialOutreach(agreed, calls(primary, pass))).status).toBe("ready");
+});
