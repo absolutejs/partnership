@@ -39,7 +39,7 @@
   },
   "type": "module",
   "types": "./dist/index.d.ts",
-  "version": "0.19.10",
+  "version": "0.19.11",
   "absolutejs": {
     "manifestContract": 2
   },

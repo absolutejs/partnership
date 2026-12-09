@@ -165,3 +165,4 @@ export { prepareOutreachOpportunity, type OutreachDecision, type OutreachResearc
 export { assessCommercialOpportunity, type CommercialOpportunity, type OutreachEvidence } from "./commercialOutreach";
 export { claimsMeasureSettlesDecision, writeCommercialOutreach } from "./commercialOutreach";
 export { recipientTerminologyIssues } from "./recipientTerminology";
+export { senderSignalCapabilityIssue } from "./senderSignalCapability";

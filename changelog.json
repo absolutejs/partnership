@@ -6,6 +6,19 @@
 			"changes": [
 				{
 					"kind": "added",
+					"summary": "Check software signal claims against an attributable sender capability in its source material.",
+					"symbols": [
+						"senderSignalCapabilityIssue"
+					]
+				}
+			],
+			"date": "2026-12-09",
+			"version": "0.19.11"
+		},
+		{
+			"changes": [
+				{
+					"kind": "added",
 					"summary": "Check first-use explanations for host-designated reader terminology while respecting established vocabulary.",
 					"symbols": [
 						"recipientTerminologyIssues"
