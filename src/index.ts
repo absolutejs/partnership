@@ -166,3 +166,4 @@ export { assessCommercialOpportunity, type CommercialOpportunity, type OutreachE
 export { claimsMeasureSettlesDecision, writeCommercialOutreach } from "./commercialOutreach";
 export { recipientTerminologyIssues } from "./recipientTerminology";
 export { senderSignalCapabilityIssue } from "./senderSignalCapability";
+export { reviewOpportunityApplication } from "./opportunityApplication";

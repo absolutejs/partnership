@@ -5,6 +5,19 @@
 		{
 			"changes": [
 				{
+					"kind": "added",
+					"summary": "Review whether a proposed client activity follows from attributable recipient work and sender capability before preparing outreach.",
+					"symbols": [
+						"reviewOpportunityApplication"
+					]
+				}
+			],
+			"date": "2026-12-09",
+			"version": "0.20.0"
+		},
+		{
+			"changes": [
+				{
 					"kind": "fixed",
 					"summary": "Keep documented recipient work available during revisions without treating it as sender performance proof.",
 					"symbols": [
