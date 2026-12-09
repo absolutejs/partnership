@@ -6,6 +6,19 @@
 			"changes": [
 				{
 					"kind": "added",
+					"summary": "Check first-use explanations for host-designated reader terminology while respecting established vocabulary.",
+					"symbols": [
+						"recipientTerminologyIssues"
+					]
+				}
+			],
+			"date": "2026-12-09",
+			"version": "0.19.10"
+		},
+		{
+			"changes": [
+				{
+					"kind": "added",
 					"summary": "Expose the measurement claim check for hosts reviewing edited drafts.",
 					"symbols": [
 						"claimsMeasureSettlesDecision"
