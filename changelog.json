@@ -6,6 +6,19 @@
 			"changes": [
 				{
 					"kind": "fixed",
+					"summary": "Use the least-defective alternative for copy repair and retain independent review of the resulting wording.",
+					"symbols": [
+						"writeCommercialOutreach"
+					]
+				}
+			],
+			"date": "2026-12-09",
+			"version": "0.20.4"
+		},
+		{
+			"changes": [
+				{
+					"kind": "fixed",
 					"summary": "Reassess a prior proposed client activity only while its original citations still match, separating optional exercises from achieved results.",
 					"symbols": [
 						"assessCommercialOpportunity",

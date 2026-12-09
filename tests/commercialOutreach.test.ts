@@ -178,3 +178,24 @@ test("reassessment carries only a lead with matching current citations and never
   expect(packets[0]?.previousHypothesis?.kpi).toBeUndefined();
   expect(packets[1]?.previousHypothesis).toBeUndefined();
 });
+
+test("repair starts from the alternative with fewer failures and the revision still faces independent review", async () => {
+  const primary = { ...draft, paragraphs: ["A long primary — with excess details.", "Interested in the idea?"] };
+  const compact = { ...draft, paragraphs: ["A trial — at your repair site.", "Interested in the idea?"] };
+  const repaired = { ...draft, paragraphs: ["A trial at your repair site could reduce loom downtime.", "Interested in the idea?"] };
+  const seen: string[] = [];
+  const result = await writeCommercialOutreach({
+    includeCompactAlternative: true, plan: { ...plan, comparableResult: { source: "case", quote: "One repair customer saved time." } },
+    hypothesis: false, policy: "", evidence, copyIssues: note => {
+      const text = note.paragraphs.join(" ");
+      return [...(text.includes("excess") ? ["Too long"] : []), ...(text.includes("—") ? ["Use plain punctuation"] : [])];
+    },
+  }, { async generateObject(request) {
+    if (request.toolName === "compose_partner_note") return { object: request.validate({ primary, compact }) };
+    const input = JSON.parse(request.messages[0]!.content);
+    seen.push(input.draft.paragraphs[0]);
+    return { object: request.validate({ issues: [], revision: input.mechanical.length ? repaired : null }) };
+  } });
+  expect(seen).toEqual([compact.paragraphs[0], repaired.paragraphs[0]]);
+  expect(result.status).toBe("ready");
+});
