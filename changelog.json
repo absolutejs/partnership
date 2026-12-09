@@ -6,6 +6,20 @@
 			"changes": [
 				{
 					"kind": "fixed",
+					"summary": "Reassess a prior proposed client activity only while its original citations still match, separating optional exercises from achieved results.",
+					"symbols": [
+						"assessCommercialOpportunity",
+						"reviewOpportunityApplication"
+					]
+				}
+			],
+			"date": "2026-12-09",
+			"version": "0.20.3"
+		},
+		{
+			"changes": [
+				{
+					"kind": "fixed",
 					"summary": "Constrain source selections to available passage IDs and resolve a labeled ID to its original attributed text.",
 					"symbols": [
 						"reviewOpportunityApplication"

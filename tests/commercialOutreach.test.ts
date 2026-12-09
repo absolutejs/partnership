@@ -164,3 +164,17 @@ test("a proof-only introduction cannot ask a client to review an unprepared work
   expect(result.status).toBe("held");
   if (result.status === "held") expect(result.issues.join(" ")).toContain("No deliverable has been prepared");
 });
+
+test("reassessment carries only a lead with matching current citations and never treats its claims as evidence", async () => {
+  const previousHypothesis = { status: "hypothesis" as const, plan, question: "Would a repair site volunteer?" };
+  const packets: { previousHypothesis?: { idea: string; kpi?: string } }[] = [];
+  const ctx: PartnershipContext = { async generateObject(request) {
+    packets.push(JSON.parse(request.messages[0]!.content));
+    return { object: request.validate({ status: "missing", question: "What does the repair site do?", plan: null }) };
+  } };
+  await assessCommercialOpportunity({ evidence, previousHypothesis, policy: "" }, ctx);
+  await assessCommercialOpportunity({ evidence: [...evidence, { id: "recipient", text: "Changed service." }], previousHypothesis, policy: "" }, ctx);
+  expect(packets[0]?.previousHypothesis?.idea).toBe(plan.idea);
+  expect(packets[0]?.previousHypothesis?.kpi).toBeUndefined();
+  expect(packets[1]?.previousHypothesis).toBeUndefined();
+});
