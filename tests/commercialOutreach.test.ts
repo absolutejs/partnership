@@ -156,3 +156,11 @@ test("comparison measures remain observations through selection and repair", asy
   const agreed = { ...input, measurementInformsDecisionOnly: false, deliverable: { ...input.deliverable, content: "The team agreed to repeat if more than half of crews record an increase." } };
   expect((await writeCommercialOutreach(agreed, calls(primary, pass))).status).toBe("ready");
 });
+
+test("a proof-only introduction cannot ask a client to review an unprepared worksheet", async () => {
+  const input = { evidence, policy: "", plan: { ...plan, comparableResult: plan.senderEvidence }, hypothesis: false, copyIssues: () => [] };
+  const note = { ...draft, paragraphs: ["A textile mill shortened its repair cycle.", "Would it be worth having a client review the spare shuttle worksheet?"] };
+  const result = await writeCommercialOutreach(input, calls(note, { issues: [], revision: null }));
+  expect(result.status).toBe("held");
+  if (result.status === "held") expect(result.issues.join(" ")).toContain("No deliverable has been prepared");
+});

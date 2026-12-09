@@ -154,6 +154,7 @@ export async function writeCommercialOutreach(input: {
     if (permissionAsk && draft.paragraphs.some(p => /\b(?:attached|enclosed|attachment)\b/iu.test(p)))
       mechanical.push("The host supplies the only ask. The resource is available on request and is not attached.");
     if (!input.deliverable && draft.paragraphs.some(p =>
+      /\b(?:would it|would you|could you|want to|interested in)\b[^.!?]{0,85}\b(?:review|read|see|look at|walk through|try) (?:the |our |this )(?:[\w-]+ ){0,3}(?:worksheet|one[- ]pager|checklist|brief)\b/iu.test(p) ||
       /\b(?:send|share|forward|attach|pull together|put together)\b.{0,85}\b(?:specs?|sheet|list|audit|plans?|brief|intro|examples?|outline|profiles?|breakdown|guide|reports?|details|kit|it|one)\b/iu.test(p) ||
       /\b(?:want|would|shall|can|could)\b.{0,35}\b(?:send|forward|attach)\b/iu.test(p)))
       mechanical.push("No deliverable has been prepared. Ask for a specific business decision or fact.");

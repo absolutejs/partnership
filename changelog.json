@@ -5,6 +5,19 @@
 		{
 			"changes": [
 				{
+					"kind": "fixed",
+					"summary": "Distinguish a documented comparable customer situation from an isolated metric and flag invitations to review an unprepared resource.",
+					"symbols": [
+						"reviewOpportunityApplication"
+					]
+				}
+			],
+			"date": "2026-12-09",
+			"version": "0.20.1"
+		},
+		{
+			"changes": [
+				{
 					"kind": "added",
 					"summary": "Review whether a proposed client activity follows from attributable recipient work and sender capability before preparing outreach.",
 					"symbols": [

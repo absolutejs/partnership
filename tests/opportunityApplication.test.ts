@@ -7,6 +7,9 @@ test("a proposed application must attribute both passages to the correct party",
   const supported = { status: "supported", recipientAction: "R1", senderCapability: "S1", application: "Size a spare while inspecting the damaged shuttle." };
   expect(await reviewOpportunityApplication(plan, review(supported))).toEqual({ ...supported, recipientAction: plan.recipientEvidence.quote, senderCapability: plan.senderEvidence.quote });
   for (const change of [{ recipientAction: "S1" }, { senderCapability: "__proto__" }]) expect((await reviewOpportunityApplication(plan, review({ ...supported, ...change }))).status).toBe("missing");
+  const comparable = { ...plan, comparableResult: { source: "case", quote: "A textile mill cut shuttle downtime by 10 percent." } };
+  expect(await reviewOpportunityApplication(comparable, review({ ...supported, comparableContext: "C1" }))).toMatchObject({ comparableContext: comparable.comparableResult.quote });
+  expect(await reviewOpportunityApplication(comparable, review({ ...supported, comparableContext: "R1" }))).not.toHaveProperty("comparableContext");
   const missing = { status: "missing", question: "Who selects the replacement after the inspection?" };
   expect(await reviewOpportunityApplication(plan, review(missing))).toEqual(missing);
 });
