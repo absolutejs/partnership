@@ -89,7 +89,12 @@ test("prior messages are reserved for novelty and cannot become claims in the cu
   const ctx: PartnershipContext = { async generateObject(req) {
     const data = JSON.parse(req.messages[0]!.content as string);
     if (req.toolName === "compose_partner_note") return { object: req.validate(note) };
-    if (req.toolName === "review_partner_note") { expect(data.history).toBeUndefined(); return { object: req.validate({ issues: [], revision: null }) }; }
+    if (req.toolName === "review_partner_note") {
+      expect(data.history).toBeUndefined();
+      expect(data.recipientEvidence).toEqual(plan.recipientEvidence);
+      expect(req.systemPrompt).toContain("A documented past action or result of the recipient may explain why this proposal fits.");
+      return { object: req.validate({ issues: [], revision: null }) };
+    }
     expect(req.toolName).toBe("verify_followup_value"); expect(data.previous).toEqual(previous);
     return { object: req.validate({ newValueQuote: "Compare repairs by site", issue: null }) };
   } };

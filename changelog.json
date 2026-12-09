@@ -5,6 +5,19 @@
 		{
 			"changes": [
 				{
+					"kind": "fixed",
+					"summary": "Keep documented recipient work available during revisions without treating it as sender performance proof.",
+					"symbols": [
+						"writeCommercialOutreach"
+					]
+				}
+			],
+			"date": "2026-12-09",
+			"version": "0.19.13"
+		},
+		{
+			"changes": [
+				{
 					"kind": "added",
 					"summary": "Check software signal claims against an attributable sender capability in its source material.",
 					"symbols": [
