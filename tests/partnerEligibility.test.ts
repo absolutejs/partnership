@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { partnerEligibilityDecision, type PartnerEligibilityAssessment } from "../src/partnerEligibility";
+import { partnerEligibilityDecision, quoteAppearsIn, type PartnerEligibilityAssessment } from "../src/partnerEligibility";
 import { MatchFeedbackSchema, isPartnerRecommendation } from "../src/matchFeedback";
 
 const input = { memberContext: "Local massage school referral partners", candidate: { name: "School" }, sources: [{ url: "https://school.example/program", quote: "Our Columbus massage therapy program prepares graduates for independent practice." }] };
@@ -23,4 +23,12 @@ test("feedback requires a reason and meaningful bounded other text", () => {
   expect(MatchFeedbackSchema.parse({ reason: "other", detail: " Wrong business " }).detail).toBe("Wrong business");
   expect(isPartnerRecommendation("competitor")).toBe(false);
   expect(isPartnerRecommendation(null)).toBe(true);
+});
+test("a faithful quote of highlighted, typographic search text is cited", () => {
+  const url = "https://contrarian.example/boardroom";
+  const sources = [{ url, quote: "It\u2019s in <strong>plumbing, HVAC, and landscaping</strong>. We show you how to buy cash-flowing&nbsp;businesses\u2026" }];
+  const evidence = [{ url, quote: "It's in plumbing, HVAC, and landscaping. We show you how to buy cash-flowing businesses..." }, { url, quote: "\u2026plumbing, HVAC, and landscaping\u2026" }];
+  expect(partnerEligibilityDecision({ ...input, sources }, { ...assessment, evidence }).accepted).toBe(true);
+  expect(quoteAppearsIn(sources[0]!.quote, "It's in plumbing, HVAC, and roofing")).toBe(false);
+  expect(quoteAppearsIn(sources[0]!.quote, "...")).toBe(false);
 });

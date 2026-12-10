@@ -6,21 +6,49 @@ export type PartnerEligibilityInput = {
   candidate: { name: string; website?: string; relationshipType?: string; rationale?: string };
   sources: { url: string; quote: string }[];
 };
+// An out-of-range verdict (e.g. partnerType "not_required") is unknown, which
+// fails closed, instead of discarding the whole assessment as unparseable.
+const Verdict = z.enum(["supported", "contradicted", "unknown"]).catch("unknown");
 const AssessmentSchema = z.object({
-  identity: z.enum(["supported", "contradicted", "unknown"]),
-  relationship: z.enum(["complementary", "adjacent", "competitor", "unknown"]),
-  partnerType: z.enum(["supported", "contradicted", "unknown"]),
-  audience: z.enum(["supported", "contradicted", "unknown"]),
-  geography: z.enum(["supported", "contradicted", "unknown", "not_required"]),
+  identity: Verdict,
+  relationship: z.enum(["complementary", "adjacent", "competitor", "unknown"]).catch("unknown"),
+  partnerType: Verdict,
+  audience: Verdict,
+  geography: z.enum(["supported", "contradicted", "unknown", "not_required"]).catch("unknown"),
   rationale: z.string().min(1),
   evidence: z.array(z.object({ url: z.string(), quote: z.string().min(1) })),
 });
 export type PartnerEligibilityAssessment = z.infer<typeof AssessmentSchema>;
 
+const ENTITIES: Record<string, string> = { amp: "&", apos: "'", gt: ">", hellip: "...", ldquo: "\"", lsquo: "'", lt: "<", mdash: "-", nbsp: " ", ndash: "-", quot: "\"", rdquo: "\"", rsquo: "'" };
+// Retrieved excerpts carry search-highlight markup (<strong>), entities and
+// typographic punctuation; models quote the same passage as plain text. Compare
+// the readable text so a faithful quote is not rejected as invented.
+const readableText = (value: string) => value
+  .replace(/<[^>]*>/gu, "")
+  .replace(/&(#\d+|#x[\da-f]+|[a-z]+);/giu, (entity, code: string) => {
+    if (code.startsWith("#x") || code.startsWith("#X")) return String.fromCodePoint(Number.parseInt(code.slice(2), 16));
+    if (code.startsWith("#")) return String.fromCodePoint(Number.parseInt(code.slice(1), 10));
+    return ENTITIES[code.toLowerCase()] ?? entity;
+  })
+  .replace(/[\u2018\u2019\u201A\u201B\u2032]/gu, "'")
+  .replace(/[\u201C\u201D\u201E\u201F\u2033]/gu, "\"")
+  .replace(/[\u2010-\u2015\u2212]/gu, "-")
+  .replace(/\u2026/gu, "...")
+  .replace(/\s+/gu, " ")
+  .trim();
+const quotedSpan = (quote: string) => readableText(quote).replace(/^(?:\.\.\.\s*)+|(?:\s*\.\.\.)+$/gu, "").trim();
+
+/** True when the quote is a verbatim span of the source's readable text. */
+export const quoteAppearsIn = (sourceQuote: string, quote: string) => {
+  const span = quotedSpan(quote);
+  return span.length > 0 && readableText(sourceQuote).includes(span);
+};
+
 /** The host must persist only accepted candidates. Unknown evidence is not a pass. */
 export const partnerEligibilityDecision = (input: PartnerEligibilityInput, assessment: PartnerEligibilityAssessment) => {
   const cited = assessment.evidence.length > 0 && assessment.evidence.every(citation =>
-    input.sources.some(source => source.url === citation.url && source.quote.includes(citation.quote)),
+    input.sources.some(source => source.url === citation.url && quoteAppearsIn(source.quote, citation.quote)),
   );
   const accepted = input.candidate.relationshipType !== "competitor" &&
     assessment.relationship === "complementary" &&
