@@ -17,6 +17,12 @@ test("a high-scoring integration story cannot override competitors or adjacency"
 test("invented quotes, wrong URLs and empty evidence cannot pass", () => {
   for (const evidence of [[], [{ url: input.sources[0]!.url, quote: "Invented school program" }], [{ url: "https://other.example", quote: input.sources[0]!.quote }]]) expect(partnerEligibilityDecision(input, { ...assessment, evidence }).accepted).toBe(false);
 });
+test("one unverifiable quote is dropped instead of rejecting a candidate with verbatim evidence", () => {
+  const invented = { url: input.sources[0]!.url, quote: "Invented school program" };
+  const decision = partnerEligibilityDecision(input, { ...assessment, evidence: [input.sources[0]!, invented] });
+  expect(decision.accepted).toBe(true);
+  expect(decision.assessment.evidence).toEqual([input.sources[0]!]);
+});
 test("feedback requires a reason and meaningful bounded other text", () => {
   expect(MatchFeedbackSchema.safeParse({ reason: "competitor" }).success).toBe(true);
   for (const value of [{ reason: "other" }, { reason: "other", detail: "  " }, { reason: "other", detail: "x".repeat(1001) }, { reason: "invented" }]) expect(MatchFeedbackSchema.safeParse(value).success).toBe(false);
