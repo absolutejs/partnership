@@ -1,5 +1,5 @@
 import { defineManifest, toolFactory } from "@absolutejs/manifest";
-import { Type } from "@sinclair/typebox";
+import { Type } from "typebox";
 import type { ResearchContext } from "./ai";
 import { scoreTrustFit } from "./trustFit";
 import { verifyPartner } from "./verify";
