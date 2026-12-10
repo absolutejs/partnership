@@ -6,6 +6,27 @@
 			"changes": [
 				{
 					"kind": "fixed",
+					"summary": "A partner-fit citation that is not a verbatim span of its source is dropped instead of rejecting the candidate; at least one verbatim citation is still required, and only verified citations are returned in the assessment",
+					"symbols": [
+						"partnerEligibilityDecision",
+						"assessPartnerEligibility"
+					]
+				},
+				{
+					"kind": "changed",
+					"summary": "The partner-fit review treats an association, community, publication, event or podcast whose audience is the member's buyers as complementary distribution when the member asks for that kind of partner, rather than an adjacent industry",
+					"symbols": [
+						"assessPartnerEligibility"
+					]
+				}
+			],
+			"date": "2026-12-10",
+			"version": "0.20.9"
+		},
+		{
+			"changes": [
+				{
+					"kind": "fixed",
 					"summary": "Partner-fit citations are matched on readable text, so a faithful quote of a search excerpt containing highlight markup, entities or curly punctuation no longer rejects the candidate; an out-of-range criterion verdict counts as unknown instead of failing the assessment",
 					"symbols": [
 						"partnerEligibilityDecision",
