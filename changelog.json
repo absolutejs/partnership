@@ -6,6 +6,19 @@
 			"changes": [
 				{
 					"kind": "fixed",
+					"summary": "Candidate ledger: planRound acts on the newest decision per company, so an older stale verdict stored under another key (domain vs name) no longer triggers a paid recheck of a company that is also excluded",
+					"symbols": [
+						"createCandidateLedger"
+					]
+				}
+			],
+			"date": "2026-12-11",
+			"version": "0.21.3"
+		},
+		{
+			"changes": [
+				{
+					"kind": "fixed",
 					"summary": "Candidate ledger: only paid research verdicts are queued for recheck when rules change; stale relationship and relevance screens just stop counting",
 					"symbols": [
 						"createCandidateLedger"

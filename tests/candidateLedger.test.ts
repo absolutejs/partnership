@@ -194,3 +194,14 @@ test("stale free screens stop counting but are never queued for paid recheck", a
   expect((await upgraded.planRound(andrea, "company", [])).priority).toEqual(["Lunchclub"]);
   expect(await upgraded.screen(andrea, { kind: "company", memberNamed: false, name: "Loom", relationship: "complementary" })).toEqual({ action: "research" });
 });
+
+test("only the newest decision for a company counts when one company holds two entries", async () => {
+  const { policy, store } = setup({ fitRulesVersion: 1, identityRulesVersion: 2 });
+  const older = createCandidateLedger(store, policy, () => new Date("2026-12-01T00:00:00Z"));
+  await older.record({ domain: "loom.com", kind: "company", name: "Loom", outcome: "fit_rejected", scope: andrea, stage: "fit" });
+  const upgraded = createCandidateLedger(store, { ...policy, fitRulesVersion: 2 }, () => new Date("2026-12-05T00:00:00Z"));
+  await upgraded.record({ kind: "company", name: "Loom", outcome: "relationship_excluded", scope: andrea, stage: "screened" });
+  const plan = await upgraded.planRound(andrea, "company", []);
+  expect(plan.priority).toEqual([]);
+  expect(plan.exclude).toEqual(["Loom"]);
+});

@@ -299,7 +299,11 @@ export const createCandidateLedger = (
    *  older rules (newest first, at most `staleBudget`). */
   const planRound = async (scope: CandidateScope, kind: CandidateKind, named: string[]) => {
     const entries = await entriesFor(scope, kind);
-    const exclude = [...new Set(entries.filter((entry) => entryRemembered(entry, scope)).flatMap((entry) => [entry.displayName, ...entry.aliases]))];
+    // One company can hold several entries (keyed by domain once, by name when
+    // no domain was known). Only the newest decision for a name counts, as in
+    // screen(); an older stale verdict must not trigger a paid recheck.
+    const current = entries.filter((entry) => findEntry(entries, entry.identityKey, normalizeCandidateName(entry.displayName)) === entry);
+    const exclude = [...new Set(current.filter((entry) => entryRemembered(entry, scope)).flatMap((entry) => [entry.displayName, ...entry.aliases]))];
     const namedKeys = new Set<string>();
     const priorityNamed = named.filter((name) => {
       const { identityKey, nameKey } = candidateIdentity({ kind, name });
@@ -309,7 +313,7 @@ export const createCandidateLedger = (
 
       return !entry || !(entryRemembered(entry, scope) && stopsNamed(entry.outcome));
     });
-    const stale = entries
+    const stale = current
       .filter((entry) => RECHECKED.has(entry.outcome) && !otherIntakeFit(entry, scope) && isStale(entry.outcome, entry.rulesVersion) && !namedKeys.has(normalizeCandidateName(entry.displayName)))
       .sort((left, right) => right.decidedAt.getTime() - left.decidedAt.getTime())
       .slice(0, policy.staleBudget)
