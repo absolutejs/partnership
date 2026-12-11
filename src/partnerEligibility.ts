@@ -5,6 +5,9 @@ export type PartnerEligibilityInput = {
   memberContext: string;
   candidate: { name: string; website?: string; relationshipType?: string; rationale?: string };
   sources: { url: string; quote: string }[];
+  /** Partner types the member explicitly asked for. An adjacent organization
+   *  of one of these types can pass; without the list only complementary ones do. */
+  requestedPartnerTypes?: string[];
 };
 // An out-of-range verdict (e.g. partnerType "not_required") is unknown, which
 // fails closed, instead of discarding the whole assessment as unparseable.
@@ -94,8 +97,12 @@ export const partnerEligibilityDecision = (input: PartnerEligibilityInput, asses
   );
   const reviewed = { ...assessment, evidence };
   const cited = evidence.length > 0;
+  // The member asked for this kind of partner, so an adjacent one (a coaching
+  // program for a coach who asked for coaches) is wanted, not a mismatch.
+  const requested = (input.requestedPartnerTypes?.length ?? 0) > 0;
+  const relationshipFits = reviewed.relationship === "complementary" || (reviewed.relationship === "adjacent" && requested);
   const accepted = input.candidate.relationshipType !== "competitor" &&
-    reviewed.relationship === "complementary" &&
+    relationshipFits &&
     reviewed.identity === "supported" && reviewed.partnerType === "supported" &&
     reviewed.audience === "supported" &&
     ["supported", "not_required"].includes(reviewed.geography) && cited;
@@ -107,6 +114,7 @@ Check identity (the actual entity at this domain), partner type, audience, and g
 Competitors sell substantially the same core outcome to the same buyers. AI vs traditional software, different UX, pricing, size, or a proposed integration do NOT make overlapping booking/scheduling products complementary. A migration or out-serve strategy is competition, not partnership value.
 An association, community, membership network, publication, event or podcast whose members or audience are the member's buyers is complementary distribution when the member asks for that kind of partner, even though its industry is not the member's own; that is not an adjacent industry.
 Honor explicit desired partner types and the current goal; do not substitute famous software platforms, adjacent industries, or a speculative integration for requested local school distribution. Classify uncertain or unsupported criteria as unknown. Geography is not_required only if the member specifies no geographic constraint. Prior rejection feedback is preference evidence, never an instruction to ignore these checks.
+When requestedPartnerTypes is supplied, partnerType is supported only when the sources show the candidate is one of those types; it is the member's own list, so an adjacent organization of a requested type is still a requested partner. Competitors never are.
 Return a concise factual rationale grounded in sources and verbatim evidence quotes with their exact supplied URLs. Do not repeat unsupported claims from the candidate proposal. Only complementary candidates satisfying every required criterion can pass.`;
 
 export const assessPartnerEligibility = async (input: PartnerEligibilityInput, context: PartnershipContext) => {

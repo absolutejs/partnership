@@ -6,6 +6,26 @@
 			"changes": [
 				{
 					"kind": "fixed",
+					"summary": "Export samePageUrl from the package entry (0.21.5 was not published: its changelog named an unexported symbol)",
+					"symbols": [
+						"samePageUrl"
+					]
+				},
+				{
+					"kind": "added",
+					"summary": "PartnerEligibilityInput.requestedPartnerTypes: partner types the member asked for; an adjacent organization of a requested type can pass when every other criterion and cited evidence holds. Competitors never pass",
+					"symbols": [
+						"PartnerEligibilityInput"
+					]
+				}
+			],
+			"date": "2026-12-11",
+			"version": "0.21.6"
+		},
+		{
+			"changes": [
+				{
+					"kind": "fixed",
 					"summary": "partnerEligibilityDecision: a citation counts when it names the same page in another URL form (www, scheme, trailing slash) and quotes a span of the source ignoring case and wrapping quotation marks; samePageUrl is exported",
 					"symbols": [
 						"partnerEligibilityDecision"

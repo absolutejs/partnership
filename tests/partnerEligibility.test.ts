@@ -61,3 +61,15 @@ test("a faithful citation counts despite URL form, quotation marks or case", () 
   expect(cited(url, "Our Columbus massage therapy program guarantees jobs.")).toBe(false);
   expect(cited("https://school.example/other", quote)).toBe(false);
 });
+
+test("an adjacent organization passes only when the member listed partner types", () => {
+  const adjacent = { ...assessment, relationship: "adjacent" as const };
+  expect(partnerEligibilityDecision(input, adjacent).accepted).toBe(false);
+  const asked = { ...input, requestedPartnerTypes: ["Coaches serving service businesses"] };
+  expect(partnerEligibilityDecision(asked, adjacent).accepted).toBe(true);
+  // Every other check still applies, and competitors never pass.
+  expect(partnerEligibilityDecision(asked, { ...adjacent, partnerType: "unknown" }).accepted).toBe(false);
+  expect(partnerEligibilityDecision(asked, { ...adjacent, evidence: [] }).accepted).toBe(false);
+  expect(partnerEligibilityDecision(asked, { ...assessment, relationship: "competitor" }).accepted).toBe(false);
+  expect(partnerEligibilityDecision({ ...asked, candidate: { ...asked.candidate, relationshipType: "competitor" } }, adjacent).accepted).toBe(false);
+});
