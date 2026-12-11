@@ -5,6 +5,44 @@
 		{
 			"changes": [
 				{
+					"kind": "added",
+					"summary": "Candidate ledger: stable candidate identity, outcome memory with rules versions, shared identity verdicts and admin explanations behind a host storage port",
+					"symbols": [
+						"createCandidateLedger",
+						"candidateIdentity",
+						"registrableDomain",
+						"normalizeCandidateName"
+					]
+				},
+				{
+					"kind": "internal",
+					"summary": "Emitted declarations list the relationship union members in a different order; the types are unchanged",
+					"symbols": [
+						"assessPartnerEligibility",
+						"partnerEligibilityDecision"
+					]
+				},
+				{
+					"kind": "added",
+					"summary": "memberFacingTextIssues flags member-facing text that says 'the member', names internal field keys or contains HTML",
+					"symbols": [
+						"memberFacingTextIssues"
+					]
+				},
+				{
+					"kind": "changed",
+					"summary": "Trust-fit asks for one wording correction on a new reason that breaks member-facing text rules; wording never fails a supported score",
+					"symbols": [
+						"scoreTrustFit"
+					]
+				}
+			],
+			"date": "2026-12-11",
+			"version": "0.21.0"
+		},
+		{
+			"changes": [
+				{
 					"kind": "changed",
 					"summary": "Trust-fit reasons address the member as you and never name input field keys",
 					"symbols": [

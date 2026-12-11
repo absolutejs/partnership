@@ -158,6 +158,7 @@ export { assessPartnerEligibility, partnerEligibilityDecision, quoteAppearsIn, t
 export { RECEPTIVENESS_RUBRIC } from "./receptiveness";
 
 export { TRUST_FIT_RUBRIC } from "./trustFit";
+export { memberFacingTextIssues } from "./memberFacingText";
 
 export { validateTrustFitReview, recordedPartnershipScore, partnershipScoreOverall } from "./assessment";
 export { transformOutreach, type OutreachChannel, type OutreachTransformInput, type OutreachTransformResult } from "./outreachTransform";
@@ -167,3 +168,30 @@ export { claimsMeasureSettlesDecision, writeCommercialOutreach } from "./commerc
 export { recipientTerminologyIssues } from "./recipientTerminology";
 export { senderSignalCapabilityIssue } from "./senderSignalCapability";
 export { reviewOpportunityApplication } from "./opportunityApplication";
+export {
+  CANDIDATE_OUTCOME_LABELS,
+  CANDIDATE_OUTCOMES,
+  CANDIDATE_STAGES,
+  candidateIdentity,
+  createCandidateLedger,
+  DEFAULT_CANDIDATE_LEDGER_POLICY,
+  isSharedOutcome,
+  normalizeCandidateName,
+  registrableDomain,
+  RUN_STOP_REASONS,
+  SHARED_OUTCOMES,
+  type CandidateEntry,
+  type CandidateExplanation,
+  type CandidateInput,
+  type CandidateKind,
+  type CandidateLedgerPolicy,
+  type CandidateLedgerStore,
+  type CandidateOutcome,
+  type CandidateScope,
+  type CandidateStage,
+  type RecordInput,
+  type RunStopReason,
+  type ScreenDecision,
+  type SharedOutcome,
+  type SharedVerdict,
+} from "./candidateLedger";

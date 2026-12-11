@@ -1,3 +1,4 @@
+import { memberFacingTextIssues } from "./memberFacingText";
 import { FIELDS, AssessmentSchema, ClaimReviewSchema, FieldReviewSchema, assessmentContractIssues, type ScoreField, type FieldReview } from "./assessment";
 import { z } from "zod";
 import fingerprint12Contract from "./trustFitFingerprint12.json";
@@ -655,7 +656,10 @@ export const scoreTrustFit = async (
     for (const field of pending) {
       const check = audited[field];
       audits[field] = check;
-      const issues = [...evidenceIssues(field, parsed[field], sources), ...reviewIssues(check), ...provenanceIssues(parsed[field], check, input, sources)];
+      // Wording defects get one correction on the first pass only. A reason
+      // that still has them later is kept: wording never fails a supported score.
+      const wording = pass === 0 ? memberFacingTextIssues(parsed[field].reason).map(issue => `wording: ${issue}`) : [];
+      const issues = [...evidenceIssues(field, parsed[field], sources), ...reviewIssues(check), ...provenanceIssues(parsed[field], check, input, sources), ...wording];
       if (check.supported && issues.length === 0) approved[field] = parsed[field];
       else rejected.push({ field, draft: parsed[field], issues: issues.length ? issues : ["Independent evidence review rejected this assessment."] });
     }
