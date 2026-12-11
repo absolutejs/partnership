@@ -17,11 +17,11 @@ const MATCH_OUTCOMES = new Set(["saved", "score_failed", "duplicate"]);
 const memoryStore = () => {
   const entries = new Map<string, CandidateEntry>();
   const shared = new Map<string, SharedVerdict>();
-  const keyOf = (entry: Pick<CandidateEntry, "scope" | "kind" | "identityKey">) => `${entry.scope.ownerId}|${entry.scope.intakeId}|${entry.kind}|${entry.identityKey}`;
+  const keyOf = (entry: Pick<CandidateEntry, "scope" | "kind" | "identityKey">) => `${entry.scope.ownerId}|${entry.kind}|${entry.identityKey}`;
   const store: CandidateLedgerStore = {
     findShared: async (keys) => keys.flatMap((key) => { const verdict = shared.get(key); return verdict ? [verdict] : []; }),
     listEntries: async (scope, kind, since) => [...entries.values()].filter((entry) =>
-      entry.scope.ownerId === scope.ownerId && entry.scope.intakeId === scope.intakeId && entry.kind === kind &&
+      entry.scope.ownerId === scope.ownerId && entry.kind === kind &&
       (entry.decidedAt >= since || MATCH_OUTCOMES.has(entry.outcome))),
     saveEntry: async (entry) => { entries.set(keyOf(entry), structuredClone(entry)); },
     saveShared: async (verdict) => { shared.set(verdict.identityKey, structuredClone(verdict)); },
@@ -160,5 +160,28 @@ describe("explain", () => {
     expect(byAlias?.label).toContain("own website");
     expect((await upgraded.explain(andrea, "company", "https://safeplumbing.org"))?.entry.identityKey).toBe("domain:safeplumbing.org");
     expect(await upgraded.explain(andrea, "company", "Nobody Inc")).toBeNull();
+  });
+});
+
+describe("intakes", () => {
+  const nextIntake: CandidateScope = { intakeId: "intake-2", ownerId: "andrea" };
+  test("a fit judgement belongs to its intake; identity verdicts and matches span all of them", async () => {
+    const { ledger } = setup();
+    await ledger.record({ kind: "company", name: "Thinkific", outcome: "fit_rejected", scope: andrea, stage: "fit" });
+    await ledger.record({ kind: "company", name: "Calendly", outcome: "relationship_excluded", scope: andrea, stage: "screened" });
+    await ledger.record({ kind: "company", name: "HVAC Mentor", outcome: "not_found", scope: andrea, stage: "identity" });
+    await ledger.record({ kind: "company", matchId: "m4", name: "Jobber", outcome: "saved", scope: andrea, stage: "saved" });
+    expect(await ledger.screen(nextIntake, { kind: "company", memberNamed: false, name: "Thinkific" })).toEqual({ action: "research" });
+    expect(await ledger.screen(nextIntake, { kind: "company", memberNamed: false, name: "Calendly", relationship: "complementary" })).toEqual({ action: "research" });
+    expect(await ledger.screen(nextIntake, { kind: "company", memberNamed: false, name: "HVAC Mentor" })).toMatchObject({ action: "skip", outcome: "not_found" });
+    expect(await ledger.screen(nextIntake, { kind: "company", memberNamed: false, name: "Jobber" })).toMatchObject({ action: "skip", outcome: "saved" });
+    expect((await ledger.planRound(nextIntake, "company", [])).exclude.sort()).toEqual(["HVAC Mentor", "Jobber"]);
+  });
+  test("another intake's stale fit rejections are not queued for recheck", async () => {
+    const { ledger, policy, store } = setup({ fitRulesVersion: 1, identityRulesVersion: 1 });
+    await ledger.record({ kind: "company", name: "Podpage", outcome: "fit_rejected", scope: andrea, stage: "fit" });
+    const upgraded = createCandidateLedger(store, { ...policy, fitRulesVersion: 2 });
+    expect((await upgraded.planRound(andrea, "company", [])).priority).toEqual(["Podpage"]);
+    expect((await upgraded.planRound(nextIntake, "company", [])).priority).toEqual([]);
   });
 });

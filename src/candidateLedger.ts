@@ -69,6 +69,9 @@ export const CANDIDATE_OUTCOME_LABELS: Record<CandidateOutcome, string> = {
   score_failed: "Saved as a match; its fit score could not be completed.",
 };
 
+/** Whose search this is. Identity facts and existing matches apply across all
+ *  of an owner's intakes (a re-intake must not re-buy them); fit judgements
+ *  apply only to the intake they were made for. */
 export type CandidateScope = { ownerId: string; intakeId: string | null };
 
 export type CandidateEntry = {
@@ -104,9 +107,10 @@ export type SharedVerdict = {
   recheckAt: Date | null;
 };
 
-/** Host storage. Entries are unique on (scope, kind, identityKey). */
+/** Host storage. Entries are unique on (ownerId, kind, identityKey); an entry's
+ *  scope.intakeId records the intake its latest decision was made for. */
 export type CandidateLedgerStore = {
-  /** Every entry for the scope and kind decided at or after `since`, plus every
+  /** Every entry for the OWNER (all intakes) and kind decided at or after `since`, plus every
    *  match-linked entry (saved, score_failed, duplicate) of any age. */
   listEntries: (scope: CandidateScope, kind: CandidateKind, since: Date) => Promise<CandidateEntry[]>;
   saveEntry: (entry: CandidateEntry) => Promise<void>;
@@ -265,7 +269,10 @@ export const createCandidateLedger = (
       case "window": return age < policy.memoryDays * DAY_MS && !isStale(outcome, rulesVersion);
     }
   };
-  const entryRemembered = (entry: CandidateEntry) => isRemembered(entry.outcome, entry.rulesVersion, entry.decidedAt, entry.recheckAt);
+  // A fit judgement made for another intake (another business, or the member's
+  // goals before a re-intake) is not this intake's verdict.
+  const otherIntakeFit = (entry: CandidateEntry, scope: CandidateScope) => OUTCOME_RULES[entry.outcome].family === "fit" && entry.scope.intakeId !== scope.intakeId;
+  const entryRemembered = (entry: CandidateEntry, scope: CandidateScope) => !otherIntakeFit(entry, scope) && isRemembered(entry.outcome, entry.rulesVersion, entry.decidedAt, entry.recheckAt);
   const sharedRemembered = (verdict: SharedVerdict) => isRemembered(verdict.outcome, verdict.rulesVersion, verdict.checkedAt, verdict.recheckAt);
   // A member-named candidate skips only the free pre-research checks; a paid
   // verdict under the current rules (or a match) still stands, so naming a
@@ -288,7 +295,7 @@ export const createCandidateLedger = (
    *  older rules (newest first, at most `staleBudget`). */
   const planRound = async (scope: CandidateScope, kind: CandidateKind, named: string[]) => {
     const entries = await entriesFor(scope, kind);
-    const exclude = [...new Set(entries.filter(entryRemembered).flatMap((entry) => [entry.displayName, ...entry.aliases]))];
+    const exclude = [...new Set(entries.filter((entry) => entryRemembered(entry, scope)).flatMap((entry) => [entry.displayName, ...entry.aliases]))];
     const namedKeys = new Set<string>();
     const priorityNamed = named.filter((name) => {
       const { identityKey, nameKey } = candidateIdentity({ kind, name });
@@ -296,10 +303,10 @@ export const createCandidateLedger = (
       namedKeys.add(nameKey);
       const entry = findEntry(entries, identityKey, nameKey);
 
-      return !entry || !(entryRemembered(entry) && stopsNamed(entry.outcome));
+      return !entry || !(entryRemembered(entry, scope) && stopsNamed(entry.outcome));
     });
     const stale = entries
-      .filter((entry) => OUTCOME_RULES[entry.outcome].negative && isStale(entry.outcome, entry.rulesVersion) && !namedKeys.has(normalizeCandidateName(entry.displayName)))
+      .filter((entry) => OUTCOME_RULES[entry.outcome].negative && !otherIntakeFit(entry, scope) && isStale(entry.outcome, entry.rulesVersion) && !namedKeys.has(normalizeCandidateName(entry.displayName)))
       .sort((left, right) => right.decidedAt.getTime() - left.decidedAt.getTime())
       .slice(0, policy.staleBudget)
       .map((entry) => entry.displayName);
@@ -322,7 +329,7 @@ export const createCandidateLedger = (
     const { identityKey, nameKey } = candidateIdentity(candidate);
     const known = entries ?? (await entriesFor(scope, candidate.kind));
     const entry = findEntry(known, identityKey, nameKey);
-    if (entry && entryRemembered(entry) && (!candidate.memberNamed || stopsNamed(entry.outcome))) {
+    if (entry && entryRemembered(entry, scope) && (!candidate.memberNamed || stopsNamed(entry.outcome))) {
       await touch(entry, candidate.name, candidate.runId ?? null);
 
       return { action: "skip", entry, outcome: entry.outcome, repeat: true };
@@ -355,7 +362,7 @@ export const createCandidateLedger = (
     const identityKey = `domain:${domain}`;
     const known = await entriesFor(scope, candidate.kind);
     const entry = known.find((item) => item.identityKey === identityKey) ?? null;
-    if (entry && entryRemembered(entry) && (!candidate.memberNamed || stopsNamed(entry.outcome))) {
+    if (entry && entryRemembered(entry, scope) && (!candidate.memberNamed || stopsNamed(entry.outcome))) {
       await touch(entry, candidate.name, candidate.runId ?? null);
 
       return { action: "skip", entry, outcome: OUTCOME_RULES[entry.outcome].memory === "match" ? "duplicate" : entry.outcome, repeat: true };
@@ -418,7 +425,7 @@ export const createCandidateLedger = (
     return {
       entry,
       label: CANDIDATE_OUTCOME_LABELS[entry.outcome],
-      remembered: entryRemembered(entry),
+      remembered: entryRemembered(entry, scope),
       shared: shared ?? null,
       stale: isStale(entry.outcome, entry.rulesVersion),
     };
