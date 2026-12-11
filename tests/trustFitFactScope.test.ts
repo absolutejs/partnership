@@ -52,3 +52,11 @@ test('equivalent range shorthand retains its scope and bounds',async()=>{expect(
 test('noun-before-quantity wording cannot transfer an overall tier to LinkedIn',async()=>{const result=await scoreTrustFit(input,context(draft('Your LinkedIn audience of 10k–100k could provide exposure.'),[claim('memberMetric','member.audienceSize',{metric:{quantity:'10k–100k',unit:'audience',channel:'LinkedIn'}})]));expect(result.review?.status).toBe('partial');});
 test('a competitor exclusion cannot become the partner own negative fact',async()=>{const result=await scoreTrustFit({...input,partner:{...input.partner,evidence:{text:'Our competitor does not serve founders.'}}},context(draft('Our customer audience does not overlap with founders.'),[claim('negativeFact','source-0-passage-0')]));expect(result.review?.status).toBe('partial');});
 test('a named partner explicit exclusion remains valid',async()=>{expect((await scoreTrustFit({...input,partner:{...input.partner,evidence:{text:'Equity Example does not serve children.'}}},context(draft('Our customer audience does not overlap with children.'),[claim('negativeFact','source-0-passage-0')]))).review?.status).toBe('approved');});
+
+test('a fit compared with a stated partner criterion is a target claim; owned-reach fields are not',async()=>{
+ const withCriteria:TrustFitInput={...input,member:{...input.member,partnerCriteria:['Field-service software companies (e.g. Jobber)']}};
+ const d=draft('You listed field-service software companies as a partner type you want, which this platform is.');
+ expect((await scoreTrustFit(withCriteria,context(d,[claim('memberTarget','member.partnerCriteria.0')]))).review?.status).toBe('approved');
+ expect((await scoreTrustFit(withCriteria,context(d,[claim('memberTarget','member.requirements.top_channels.0')]))).review?.rejected.find(x=>x.field==='yourFit')?.issues.join(' ')).toContain('memberTarget needs');
+ expect((await scoreTrustFit(withCriteria,context(d,[claim('memberTarget','source-0-passage-0')]))).review?.status).toBe('partial');
+});

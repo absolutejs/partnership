@@ -5,6 +5,21 @@
 		{
 			"changes": [
 				{
+					"kind": "fixed",
+					"summary": "scoreTrustFit accepts the member's listed partner criteria (member.partnerCriteria) as a target reference, so a fit compared with a partner type the member asked for is no longer rejected; owned-reach fields still are not targets",
+					"symbols": [
+						"scoreTrustFit",
+						"TrustFitInput",
+						"TrustFitMember"
+					]
+				}
+			],
+			"date": "2026-12-11",
+			"version": "0.22.3"
+		},
+		{
+			"changes": [
+				{
 					"kind": "changed",
 					"summary": "assessPartnerEligibility defines the audience criterion: a broader owner group that contains the member's buyers is supported, an unstated revenue range is not a gap, and a named trade's association serves that trade's businesses",
 					"symbols": [

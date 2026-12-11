@@ -215,6 +215,12 @@ const scopedFactIssues = (assessment:z.infer<typeof AssessmentSchema>,review:Fie
   return issues;
 };
 
+// A target comparison cites what the member said they want: their niche,
+// target partner, offer, or one of the partner criteria they listed. Owned
+// reach and partner evidence are never a target.
+const MEMBER_TARGET_FIELDS = ["member.niche", "member.targetPartner", "member.offer"];
+const memberTargetReference = (reference: string) =>
+  MEMBER_TARGET_FIELDS.includes(reference) || /^member\.partnerCriteria\.\d+$/.test(reference);
 const provenanceIssues = (assessment: z.infer<typeof AssessmentSchema>, review: FieldReview, input: TrustFitInput, sources: ReturnType<typeof evidenceIndex>) => {
   const issues: string[] = [];
   issues.push(...populationScopeIssues(assessment, input, sources), ...scopedFactIssues(assessment, review, input, sources));
@@ -222,11 +228,11 @@ const provenanceIssues = (assessment: z.infer<typeof AssessmentSchema>, review: 
   for (const claim of review.claims) {
     if (claim.supported) issues.push(...termOrAttributeIssues(claim, input, sources));
     const partnerReference = sources.some(source => source.id === claim.reference);
-    if (claim.kind === "memberAudience" && claim.mode === "asserted" && ["member.niche", "member.targetPartner", "member.offer"].includes(claim.reference)) {
+    if (claim.kind === "memberAudience" && claim.mode === "asserted" && memberTargetReference(claim.reference)) {
       issues.push("audit: memberAudience denotes owned reach, not desired targeting. Re-review as memberTarget if this span only compares a stated target; do not rewrite a supported target comparison or invent ownership; niche, target and proposed offer do not establish owned reach.");
       continue;
     }
-    if (claim.kind === "memberTarget" && !["member.niche", "member.targetPartner", "member.offer"].includes(claim.reference)) {
+    if (claim.kind === "memberTarget" && !memberTargetReference(claim.reference)) {
       issues.push("audit: memberTarget needs the stated target/offer reference, not owned reach or partner evidence.");
       continue;
     }
@@ -503,6 +509,10 @@ export type TrustFitMember = {
   offer?: string;
   strengths?: string[];
   targetPartner?: string;
+  /** The kinds of partner the member is looking for ("field-service software
+   *  companies"): desired targeting, never owned reach. A fit claim comparing
+   *  the partner with one of these is a memberTarget claim. */
+  partnerCriteria?: string[];
 };
 
 /** The prospective partner. `company` / `person` / `reasoning` are opaque,
