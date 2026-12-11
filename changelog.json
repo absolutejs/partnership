@@ -6,6 +6,19 @@
 			"changes": [
 				{
 					"kind": "changed",
+					"summary": "assessPartnerEligibility defines the audience criterion: a broader owner group that contains the member's buyers is supported, an unstated revenue range is not a gap, and a named trade's association serves that trade's businesses",
+					"symbols": [
+						"assessPartnerEligibility"
+					]
+				}
+			],
+			"date": "2026-12-11",
+			"version": "0.22.2"
+		},
+		{
+			"changes": [
+				{
+					"kind": "changed",
 					"summary": "assessPartnerEligibility defaults to Sonnet 5.5 (Haiku 5.5 rejected requested partner types in a replay); the candidate ledger screen skips only competitor-labelled candidates, so adjacent ones reach the fit check",
 					"symbols": [
 						"assessPartnerEligibility",
