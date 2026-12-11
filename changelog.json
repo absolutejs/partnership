@@ -5,6 +5,32 @@
 		{
 			"changes": [
 				{
+					"kind": "changed",
+					"summary": "assessPartnerEligibility and PartnerEligibilityAssessment carry memberGeographyStated (boolean); 0.21.7 was not published",
+					"symbols": [
+						"assessPartnerEligibility"
+					]
+				}
+			],
+			"date": "2026-12-11",
+			"version": "0.21.8"
+		},
+		{
+			"changes": [
+				{
+					"kind": "changed",
+					"summary": "assessPartnerEligibility asks separately whether the member stated a geographic requirement (memberGeographyStated); unknown geography fails only when one was stated. A missing or malformed answer counts as stated; contradicted geography always fails",
+					"symbols": [
+						"partnerEligibilityDecision"
+					]
+				}
+			],
+			"date": "2026-12-11",
+			"version": "0.21.7"
+		},
+		{
+			"changes": [
+				{
 					"kind": "fixed",
 					"summary": "Export samePageUrl from the package entry (0.21.5 was not published: its changelog named an unexported symbol)",
 					"symbols": [

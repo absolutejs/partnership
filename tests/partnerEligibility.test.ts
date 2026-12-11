@@ -73,3 +73,19 @@ test("an adjacent organization passes only when the member listed partner types"
   expect(partnerEligibilityDecision(asked, { ...assessment, relationship: "competitor" }).accepted).toBe(false);
   expect(partnerEligibilityDecision({ ...asked, candidate: { ...asked.candidate, relationshipType: "competitor" } }, adjacent).accepted).toBe(false);
 });
+
+test("unknown geography fails only a member who stated a location requirement", () => {
+  const unknownGeo = { ...assessment, geography: "unknown" as const };
+  expect(partnerEligibilityDecision(input, { ...unknownGeo, memberGeographyStated: true }).accepted).toBe(false);
+  expect(partnerEligibilityDecision(input, { ...unknownGeo, memberGeographyStated: false }).accepted).toBe(true);
+  expect(partnerEligibilityDecision(input, { ...assessment, geography: "contradicted", memberGeographyStated: false }).accepted).toBe(false);
+});
+
+test("a missing or malformed geography-requirement answer counts as stated", async () => {
+  const { assessPartnerEligibility } = await import("../src/partnerEligibility");
+  const run = (extra: Record<string, unknown>) => assessPartnerEligibility(input, { generateObject: async (req) => ({ object: req.validate({ ...assessment, geography: "unknown", ...extra }) }) });
+  const withoutField = { ...assessment, geography: "unknown" };
+  expect((await assessPartnerEligibility(input, { generateObject: async (req) => ({ object: req.validate(withoutField) }) })).accepted).toBe(false);
+  expect((await run({ memberGeographyStated: "no" })).accepted).toBe(false);
+  expect((await run({ memberGeographyStated: false })).accepted).toBe(true);
+});
