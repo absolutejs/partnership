@@ -5,6 +5,19 @@
 		{
 			"changes": [
 				{
+					"kind": "fixed",
+					"summary": "Candidate ledger: only paid research verdicts are queued for recheck when rules change; stale relationship and relevance screens just stop counting",
+					"symbols": [
+						"createCandidateLedger"
+					]
+				}
+			],
+			"date": "2026-12-11",
+			"version": "0.21.2"
+		},
+		{
+			"changes": [
+				{
 					"kind": "changed",
 					"summary": "Candidate ledger: identity verdicts and matches apply across all of an owner's intakes; fit judgements only to the intake they were made for. Stores list entries per owner and key them by (owner, kind, identity)",
 					"symbols": [

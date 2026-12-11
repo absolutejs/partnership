@@ -49,6 +49,10 @@ const OUTCOME_RULES: Record<CandidateOutcome, { family: RulesFamily; memory: Mem
   score_failed: { family: null, memory: "match", negative: false },
 };
 
+// Only paid research verdicts are worth re-running when their rules change. A
+// stale free screen (relationship label, relevance floor) simply stops counting.
+const RECHECKED = new Set<CandidateOutcome>(["fit_rejected", "not_found", "different_business", "no_domain"]);
+
 export const isSharedOutcome = (outcome: CandidateOutcome): outcome is SharedOutcome =>
   SHARED_OUTCOMES.some((shared) => shared === outcome);
 
@@ -306,7 +310,7 @@ export const createCandidateLedger = (
       return !entry || !(entryRemembered(entry, scope) && stopsNamed(entry.outcome));
     });
     const stale = entries
-      .filter((entry) => OUTCOME_RULES[entry.outcome].negative && !otherIntakeFit(entry, scope) && isStale(entry.outcome, entry.rulesVersion) && !namedKeys.has(normalizeCandidateName(entry.displayName)))
+      .filter((entry) => RECHECKED.has(entry.outcome) && !otherIntakeFit(entry, scope) && isStale(entry.outcome, entry.rulesVersion) && !namedKeys.has(normalizeCandidateName(entry.displayName)))
       .sort((left, right) => right.decidedAt.getTime() - left.decidedAt.getTime())
       .slice(0, policy.staleBudget)
       .map((entry) => entry.displayName);

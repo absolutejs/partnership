@@ -185,3 +185,12 @@ describe("intakes", () => {
     expect((await upgraded.planRound(nextIntake, "company", [])).priority).toEqual([]);
   });
 });
+
+test("stale free screens stop counting but are never queued for paid recheck", async () => {
+  const { ledger, policy, store } = setup({ fitRulesVersion: 1, identityRulesVersion: 2 });
+  await ledger.record({ kind: "company", name: "Loom", outcome: "relationship_excluded", scope: andrea, stage: "screened" });
+  await ledger.record({ kind: "company", name: "Lunchclub", outcome: "fit_rejected", scope: andrea, stage: "fit" });
+  const upgraded = createCandidateLedger(store, { ...policy, fitRulesVersion: 2 });
+  expect((await upgraded.planRound(andrea, "company", [])).priority).toEqual(["Lunchclub"]);
+  expect(await upgraded.screen(andrea, { kind: "company", memberNamed: false, name: "Loom", relationship: "complementary" })).toEqual({ action: "research" });
+});
