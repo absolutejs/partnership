@@ -50,3 +50,14 @@ test("a malformed evidence field fails closed instead of failing the assessment"
   // Nothing usable: the assessment parses and is rejected for lack of evidence.
   for (const evidence of ["not json", undefined, null, 42, [{ quote: "" }]]) expect((await run(evidence)).accepted).toBe(false);
 });
+
+test("a faithful citation counts despite URL form, quotation marks or case", () => {
+  const cited = (url: string, quote: string) => partnerEligibilityDecision(input, { ...assessment, evidence: [{ quote, url }] }).accepted;
+  const [{ quote, url }] = input.sources;
+  expect(cited(url.replace("https://", "http://www.") + "/", quote)).toBe(true);
+  expect(cited(url, `"${quote}"`)).toBe(true);
+  expect(cited(url, quote.toUpperCase())).toBe(true);
+  // Still a span of a retrieved source: invented text or another page never counts.
+  expect(cited(url, "Our Columbus massage therapy program guarantees jobs.")).toBe(false);
+  expect(cited("https://school.example/other", quote)).toBe(false);
+});

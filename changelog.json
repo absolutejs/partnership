@@ -6,6 +6,26 @@
 			"changes": [
 				{
 					"kind": "fixed",
+					"summary": "partnerEligibilityDecision: a citation counts when it names the same page in another URL form (www, scheme, trailing slash) and quotes a span of the source ignoring case and wrapping quotation marks; samePageUrl is exported",
+					"symbols": [
+						"partnerEligibilityDecision"
+					]
+				},
+				{
+					"kind": "added",
+					"summary": "samePageUrl(left, right): whether two URLs name the same page, ignoring scheme, www and trailing slashes",
+					"symbols": [
+						"samePageUrl"
+					]
+				}
+			],
+			"date": "2026-12-11",
+			"version": "0.21.5"
+		},
+		{
+			"changes": [
+				{
+					"kind": "fixed",
 					"summary": "assessPartnerEligibility: a malformed evidence field (JSON string, lone object, bad items) is recovered or dropped and fails closed, instead of failing the whole assessment as unparseable",
 					"symbols": [
 						"assessPartnerEligibility"

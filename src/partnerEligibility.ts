@@ -57,12 +57,31 @@ const readableText = (value: string) => value
   .replace(/\u2026/gu, "...")
   .replace(/\s+/gu, " ")
   .trim();
-const quotedSpan = (quote: string) => readableText(quote).replace(/^(?:\.\.\.\s*)+|(?:\s*\.\.\.)+$/gu, "").trim();
+// Models wrap a quote in quotation marks and change its case; neither makes it
+// any less a span of the source.
+const quotedSpan = (quote: string) => readableText(quote)
+  .replace(/^["']+|["']+$/gu, "")
+  .replace(/^(?:\.\.\.\s*)+|(?:\s*\.\.\.)+$/gu, "")
+  .trim()
+  .toLowerCase();
 
-/** True when the quote is a verbatim span of the source's readable text. */
+/** True when the quote is a verbatim span (ignoring case) of the source's readable text. */
 export const quoteAppearsIn = (sourceQuote: string, quote: string) => {
   const span = quotedSpan(quote);
-  return span.length > 0 && readableText(sourceQuote).includes(span);
+  return span.length > 0 && readableText(sourceQuote).toLowerCase().includes(span);
+};
+
+// The same page cited as https://www.x.org/about/ or http://x.org/about.
+export const samePageUrl = (left: string, right: string) => {
+  const key = (url: string) => {
+    try {
+      const parsed = new URL(url.trim());
+      return `${parsed.hostname.replace(/^www\./u, "").toLowerCase()}${parsed.pathname.replace(/\/+$/u, "")}${parsed.search}`;
+    } catch {
+      return url.trim().toLowerCase();
+    }
+  };
+  return key(left) === key(right);
 };
 
 /** The host must persist only accepted candidates. Unknown evidence is not a pass. */
@@ -71,7 +90,7 @@ export const partnerEligibilityDecision = (input: PartnerEligibilityInput, asses
   // unverifiable citations are dropped (never stored), and at least one
   // verbatim citation must remain.
   const evidence = assessment.evidence.filter(citation =>
-    input.sources.some(source => source.url === citation.url && quoteAppearsIn(source.quote, citation.quote)),
+    input.sources.some(source => samePageUrl(source.url, citation.url) && quoteAppearsIn(source.quote, citation.quote)),
   );
   const reviewed = { ...assessment, evidence };
   const cited = evidence.length > 0;
