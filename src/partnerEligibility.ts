@@ -40,7 +40,7 @@ const AssessmentSchema = z.object({
   geography: z.enum(["supported", "contradicted", "unknown", "not_required"]).catch("unknown"),
   // Asked on its own: whether the member stated any geographic requirement.
   // Unparseable means stated, so a broken answer never relaxes the check.
-  memberGeographyStated: z.boolean().catch(true).default(true),
+  memberGeographyStated: z.boolean().optional().catch(true),
   rationale: z.string().min(1),
   evidence: z.preprocess(evidenceList, z.array(Citation)),
 });

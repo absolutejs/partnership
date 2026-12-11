@@ -5,6 +5,32 @@
 		{
 			"changes": [
 				{
+					"kind": "fixed",
+					"summary": "partnerEligibilityDecision accepts assessments with or without memberGeographyStated (0.21.9 was not published)",
+					"symbols": [
+						"partnerEligibilityDecision"
+					]
+				}
+			],
+			"date": "2026-12-11",
+			"version": "0.21.10"
+		},
+		{
+			"changes": [
+				{
+					"kind": "fixed",
+					"summary": "PartnerEligibilityAssessment.memberGeographyStated is optional, so stored assessments without it still type-check; absent still counts as a stated requirement",
+					"symbols": [
+						"assessPartnerEligibility"
+					]
+				}
+			],
+			"date": "2026-12-11",
+			"version": "0.21.9"
+		},
+		{
+			"changes": [
+				{
 					"kind": "changed",
 					"summary": "assessPartnerEligibility and PartnerEligibilityAssessment carry memberGeographyStated (boolean); 0.21.7 was not published",
 					"symbols": [
