@@ -101,7 +101,7 @@ test('prior generated refusals are not fed back as partner evidence or scoring c
 
 test('default review uses a stronger model and explicit host model overrides are preserved',async()=>{
  const models:string[]=[];const ctx:PartnershipContext={generateObject:async request=>{models.push(request.model);return{object:validateTrustFitFixture(request,request.toolName==='trust_fit_review'?review():draft())}}};
- const input={member:{},partner:{evidence}};await scoreTrustFit(input,ctx);expect(models).toEqual(['claude-sonnet-4-6','claude-opus-4-8']);models.length=0;await scoreTrustFit(input,{...ctx,model:'host-model'});expect(models).toEqual(['host-model','host-model']);
+ const input={member:{},partner:{evidence}};await scoreTrustFit(input,ctx);expect(models).toEqual(['claude-sonnet-5-5','claude-opus-5-5']);models.length=0;await scoreTrustFit(input,{...ctx,model:'host-model'});expect(models).toEqual(['host-model','host-model']);
 });
 
 test('second targeted correction preserves approved dimensions and checkpoints all attempts',async()=>{

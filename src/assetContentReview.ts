@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { PartnershipContext } from "./ai";
 import { ASSET_FORMATS, type AssetFormatType } from "./assetFormats";
 import { validateAssetEvidenceDocument, presentAssetEvidenceDocument, sourceStatement, type AssetEvidenceDocument, type AssetEvidenceSource } from "./assetEvidence";
+import { STANDARD_MODEL } from "./models";
 
 /** Provenance alone cannot establish relevance, document purpose or agreement. */
 export const ASSET_CONTENT_POLICY = `Review the actual deliverable, not just whether its quotations exist.
@@ -53,7 +54,7 @@ export const reviewAssetContent = async (input: {
     sourceLabel: block.kind === "source" ? records.get(block.evidenceId)!.sourceLabel : block.kind === "statement" ? block.evidenceIds.map(id=>records.get(id)!.sourceLabel).join("; ") : undefined,
   }))).map((block,index)=>({index,...block}));
   const { object } = await ctx.generateObject({
-    feature: "assetContentReview", model: ctx.model ?? "claude-sonnet-4-6", maxTokens: 4000,
+    feature: "assetContentReview", model: ctx.model ?? STANDARD_MODEL, maxTokens: 4000,
     schema: z.toJSONSchema(ReviewResponseSchema), systemPrompt: ASSET_CONTENT_POLICY,
     messages: [{role:"user",content:JSON.stringify({assetType:input.assetType,revisionInstructions:input.instructions,format:{purpose:"purpose" in format ? format.purpose : undefined,mode:ASSET_FORMATS[input.assetType].mode,permittedHeadings:ASSET_FORMATS[input.assetType].headings},suppliedFacts:input.sources.filter(source=>source.kind === "operator" && source.content.length <= 6000).map(source=>({label:source.label,content:source.content})),blocks,document:presentAssetEvidenceDocument(input.sources,input.markdown,input.document,{assetType:input.assetType}).markdown})}],
     toolName:"review_asset_content",toolDescription:"Review document purpose, section relevance and required inputs before readiness.",

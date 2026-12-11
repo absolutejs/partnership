@@ -67,7 +67,7 @@ describe("scoreTrustFit", () => {
 
     expect(calls[0]?.toolName).toBe("trust_fit_score");
     expect(calls[0]?.feature).toBe("trustFit");
-    expect(calls[0]?.model).toBe("claude-sonnet-4-6");
+    expect(calls[0]?.model).toBe("claude-sonnet-5-5");
     expect(typeof calls[0]?.schema).toBe("object");
     // The serialized payload carries member, partner, and the prior scores.
     const payload = JSON.parse(calls[0]?.messages[0]?.content ?? "{}");
@@ -138,7 +138,7 @@ describe("frameConnection", () => {
     );
 
     expect(calls[0]?.toolName).toBe("person_connection");
-    expect(calls[0]?.model).toBe("claude-sonnet-4-6");
+    expect(calls[0]?.model).toBe("claude-sonnet-5-5");
     expect(result.conversationStarter).toBe("hi");
   });
 });
@@ -407,7 +407,7 @@ describe("draftPartnershipAsset", () => {
       { generateObject },
     );
     expect(calls[0]?.toolName).toBe("partnership_asset");
-    expect(calls[0]?.model).toBe("claude-sonnet-4-6");
+    expect(calls[0]?.model).toBe("claude-sonnet-5-5");
     expect(calls[0]?.systemPrompt).toContain("Factual integrity takes precedence");
     const payload = JSON.parse(calls[0]?.messages[0]?.content ?? "{}");
     expect(payload.assetType).toBe("deal_memo");

@@ -5,9 +5,16 @@ import fingerprint12Contract from "./trustFitFingerprint12.json";
 import { RECEPTIVENESS_RUBRIC } from "./receptiveness";
 import { createHash } from "node:crypto";
 import type { PartnershipContext } from "./ai";
+import { REVIEW_MODEL, STANDARD_MODEL } from "./models";
 
-const DEFAULT_MODEL = "claude-sonnet-4-6";
-const DEFAULT_REVIEW_MODEL = "claude-opus-4-8";
+const DEFAULT_MODEL = STANDARD_MODEL;
+const DEFAULT_REVIEW_MODEL = REVIEW_MODEL;
+// Checkpoint versions 4, 5 and 12 were fingerprinted with the models current
+// when they were made. Those hashes must keep these ids, or every saved paid
+// draft stops matching after a default-model upgrade and is bought again.
+const HISTORICAL_MODEL = "claude-sonnet-4-6";
+const HISTORICAL_REVIEW_MODEL = "claude-opus-4-8";
+const HISTORICAL = { model: HISTORICAL_MODEL, review: HISTORICAL_REVIEW_MODEL };
 const MAX_REVIEW_PASSES = 3;
 /** Only explicit source text may support numeric scores; member criteria and
  * generated narratives never enter this evidence index. No source is truncated. */
@@ -564,7 +571,7 @@ export const scoreTrustFit = async (
     },
   });
 
-  const fingerprint = (checkpointVersion: number, rubric = TRUST_FIT_RUBRIC) => createHash("sha256").update(JSON.stringify({ payload, rubric, schema: z.toJSONSchema(checkpointVersion < 6 ? LegacyDraftSchema : TrustFitSchema), model: ctx.model ?? DEFAULT_MODEL, reviewModel: ctx.model ?? DEFAULT_REVIEW_MODEL, checkpointVersion, ...(checkpointVersion >= 6 ? { reviewSchema: z.toJSONSchema(ReviewFieldSelectionSchema) } : {}) })).digest("hex");
+  const fingerprint = (checkpointVersion: number, rubric = TRUST_FIT_RUBRIC, models = { model: DEFAULT_MODEL, review: DEFAULT_REVIEW_MODEL }) => createHash("sha256").update(JSON.stringify({ payload, rubric, schema: z.toJSONSchema(checkpointVersion < 6 ? LegacyDraftSchema : TrustFitSchema), model: ctx.model ?? models.model, reviewModel: ctx.model ?? models.review, checkpointVersion, ...(checkpointVersion >= 6 ? { reviewSchema: z.toJSONSchema(ReviewFieldSelectionSchema) } : {}) })).digest("hex");
   const inputHash = fingerprint(13);
   const decoded = persistence?.state === undefined ? undefined : CheckpointSchema.safeParse(persistence.state);
   if (decoded && !decoded.success) throw new TrustFitCheckpointError(decoded.error.issues.map(issue => `${issue.path.join(".") || "checkpoint"}: ${issue.message}`));
@@ -591,8 +598,8 @@ export const scoreTrustFit = async (
   // Exact released 0.17.0 contract, captured from commit 3f60126. Do not
   // reconstruct its hash using today's rubric/schema: that would discard the
   // paid draft or accidentally admit changed input. Approval is never migrated.
-  const fingerprint12 = createHash("sha256").update(JSON.stringify({payload,rubric:fingerprint12Contract.rubric,schema:fingerprint12Contract.schema,model:ctx.model ?? DEFAULT_MODEL,reviewModel:ctx.model ?? DEFAULT_REVIEW_MODEL,checkpointVersion:12,reviewSchema:fingerprint12Contract.reviewSchema})).digest("hex");
-  const legacy = !resumed && decoded?.success && [fingerprint(4, LEGACY_TRUST_FIT_RUBRIC), fingerprint(5, LEGACY_TRUST_FIT_RUBRIC), fingerprint12].includes(decoded.data.inputHash) ? decoded.data : undefined;
+  const fingerprint12 = createHash("sha256").update(JSON.stringify({payload,rubric:fingerprint12Contract.rubric,schema:fingerprint12Contract.schema,model:ctx.model ?? HISTORICAL_MODEL,reviewModel:ctx.model ?? HISTORICAL_REVIEW_MODEL,checkpointVersion:12,reviewSchema:fingerprint12Contract.reviewSchema})).digest("hex");
+  const legacy = !resumed && decoded?.success && [fingerprint(4, LEGACY_TRUST_FIT_RUBRIC, HISTORICAL), fingerprint(5, LEGACY_TRUST_FIT_RUBRIC, HISTORICAL), fingerprint12].includes(decoded.data.inputHash) ? decoded.data : undefined;
   if (legacy) {
     const issues = checkpointIssues(legacy);
     if (issues.length) throw new TrustFitCheckpointError(issues);

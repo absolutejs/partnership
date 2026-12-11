@@ -5,6 +5,19 @@
 		{
 			"changes": [
 				{
+					"kind": "changed",
+					"summary": "Default models move to Claude Haiku 5.5, Sonnet 5.5 and Opus 5.5 (FAST_MODEL, STANDARD_MODEL, REVIEW_MODEL in one place); Fable is never a default. A host's context.model still overrides. Trust-fit checkpoints saved under versions 4, 5 and 12 keep matching their historical models, so saved paid drafts are reused, not bought again",
+					"symbols": [
+						"scoreTrustFit"
+					]
+				}
+			],
+			"date": "2026-12-11",
+			"version": "0.22.0"
+		},
+		{
+			"changes": [
+				{
 					"kind": "fixed",
 					"summary": "partnerEligibilityDecision accepts assessments with or without memberGeographyStated (0.21.9 was not published)",
 					"symbols": [

@@ -143,7 +143,7 @@ const partialCompleted=async()=>{const state=await completed();delete state.appr
 test('explicit rejected-field retry persists its reset then corrects only rejected fields with the stronger model',async()=>{
  const state=await partialCompleted();const replacement=draft();replacement.credibility!.score=0.1;const events:string[]=[];let saved=state;
  const base=context(replacement);
- const ctx:PartnershipContext={generateObject:async request=>{events.push(request.toolName);if(request.toolName==='trust_fit_score'){expect(request.model).toBe('claude-opus-4-8');expect(request.messages[1]!.content).toContain('requiredCorrections');}else{expect(JSON.parse(request.messages[0]!.content as string).fieldsToReview).toEqual(['yourFit']);}return base.generateObject(request)}};
+ const ctx:PartnershipContext={generateObject:async request=>{events.push(request.toolName);if(request.toolName==='trust_fit_score'){expect(request.model).toBe('claude-opus-5-5');expect(request.messages[1]!.content).toContain('requiredCorrections');}else{expect(JSON.parse(request.messages[0]!.content as string).fieldsToReview).toEqual(['yourFit']);}return base.generateObject(request)}};
  const result=await scoreTrustFit(input(),ctx,{state,retryRejected:true,save:async next=>{events.push(`save:${next.phase}`);saved=structuredClone(next)}});
  expect(events).toEqual(['save:generate','trust_fit_score','save:review','trust_fit_review','save:complete']);expect(result.yourFit).toBe(0.4);expect(result.dimensions.credibility).toBe(0.7);expect(saved.inputHash).toBe(state.inputHash);expect(saved.phase).toBe('complete');
 });

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { PartnershipContext } from "./ai";
+import { STANDARD_MODEL } from "./models";
 
 // The six post-signature lifecycle planners (Negotiation → Exit). They share a
 // shape: synthesize a structured plan for one stage from the member, the
@@ -9,7 +10,7 @@ import type { PartnershipContext } from "./ai";
 // behavior. (System prompts say "a member" rather than naming any product — the
 // uniform normalization applied across this package.)
 
-const DEFAULT_MODEL = "claude-sonnet-4-6";
+const DEFAULT_MODEL = STANDARD_MODEL;
 const SYNTH_MAX_TOKENS = 1800;
 
 // Prompts guide length; preserve complete validated text and list entries.

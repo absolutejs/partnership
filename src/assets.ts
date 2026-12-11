@@ -3,8 +3,9 @@ import { ASSET_FORMATS } from "./assetFormats";
 import { ASSET_PLAN_LIMITS, AssetEvidencePlanSchema, buildAssetEvidence, renderAssetEvidencePlan, validateAssetEvidenceDocument, type AssetEvidenceDocument, type AssetEvidenceSource } from "./assetEvidence";
 import { z } from "zod";
 import type { PartnershipContext } from "./ai";
+import { STANDARD_MODEL } from "./models";
 
-const DEFAULT_MODEL = "claude-sonnet-4-6";
+const DEFAULT_MODEL = STANDARD_MODEL;
 const MIN_ASSET_OUTPUT_TOKENS = 2200;
 const ASSET_JSON_OVERHEAD_TOKENS = 256;
 const ESTIMATED_CHARACTERS_PER_TOKEN = 2;

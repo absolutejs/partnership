@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { RECEPTIVENESS_RUBRIC } from "./receptiveness";
 import type { PartnershipContext } from "./ai";
+import { FAST_MODEL } from "./models";
 
-const DEFAULT_MODEL = "claude-haiku-4-5-20251001";
+const DEFAULT_MODEL = FAST_MODEL;
 const CLASSIFY_MAX_TOKENS = 600;
 
 /** The relationship buckets a sourced company can fall into, relative to the

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { PartnershipContext } from "./ai";
 import type { OutreachDraft } from "./outreach";
+import { FAST_MODEL, STANDARD_MODEL } from "./models";
 
 export type OutreachChannel =
   | "email"
@@ -99,7 +100,7 @@ export const transformOutreach = async (
       : input.style
         ? "outreachStyleMemo"
         : "outreachChannelDraft",
-    model: ctx.model ?? "claude-haiku-4-5-20251001",
+    model: ctx.model ?? FAST_MODEL,
     maxTokens: 1600,
     messages: [
       {
@@ -125,7 +126,7 @@ export const transformOutreach = async (
   const draft = DraftSchema.parse(candidate);
   const { object: rawReview } = await ctx.generateObject({
     feature: "outreachTransformReview",
-    model: ctx.model ?? "claude-sonnet-4-6",
+    model: ctx.model ?? STANDARD_MODEL,
     maxTokens: 1600,
     messages: [
       {

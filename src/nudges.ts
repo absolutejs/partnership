@@ -1,7 +1,8 @@
 import { z } from "zod";
 import type { PartnershipContext } from "./ai";
+import { FAST_MODEL } from "./models";
 
-const DEFAULT_MODEL = "claude-haiku-4-5-20251001";
+const DEFAULT_MODEL = FAST_MODEL;
 const NUDGE_MAX_TOKENS = 1300;
 
 // Prompts guide length; preserve complete validated text and list entries.

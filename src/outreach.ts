@@ -1,7 +1,8 @@
 import { z } from "zod";
 import type { PartnershipContext } from "./ai";
+import { FAST_MODEL } from "./models";
 
-const DEFAULT_MODEL = "claude-haiku-4-5-20251001";
+const DEFAULT_MODEL = FAST_MODEL;
 const OUTREACH_MAX_TOKENS = 1200;
 
 export type OutreachMode = "outreach" | "winback";

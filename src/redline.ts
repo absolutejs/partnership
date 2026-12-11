@@ -1,7 +1,8 @@
 import { z } from "zod";
 import type { PartnershipContext } from "./ai";
+import { STANDARD_MODEL } from "./models";
 
-const DEFAULT_MODEL = "claude-sonnet-4-6";
+const DEFAULT_MODEL = STANDARD_MODEL;
 const SYNTH_MAX_TOKENS = 1600;
 
 // Prompts guide length; preserve complete validated text and list entries.

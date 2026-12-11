@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { PartnershipContext } from "./ai";
+import { FAST_MODEL } from "./models";
 
 export type PartnerEligibilityInput = {
   memberContext: string;
@@ -130,7 +131,7 @@ Return a concise factual rationale grounded in sources and verbatim evidence quo
 export const assessPartnerEligibility = async (input: PartnerEligibilityInput, context: PartnershipContext) => {
   const { object } = await context.generateObject({
     feature: "partnerEligibility", maxTokens: 1600,
-    model: context.model ?? "claude-haiku-4-5-20251001",
+    model: context.model ?? FAST_MODEL,
     systemPrompt: SYSTEM, messages: [{ role: "user", content: JSON.stringify(input) }],
     schema: z.toJSONSchema(AssessmentSchema), validate: raw => AssessmentSchema.parse(raw),
     toolName: "assess_partner_eligibility", toolDescription: "Assess actual partner fit from retrieved evidence, failing closed on missing or contradictory evidence.",

@@ -6,6 +6,7 @@ import {
   type ResearchMetadata,
 } from "./researchEvidence";
 import type { ResearchContext } from "./ai";
+import { FAST_MODEL } from "./models";
 
 type Verdict = "supported" | "supplied" | "proposed" | "unresolved";
 export type FieldEvidence = {
@@ -70,7 +71,7 @@ const review = async (
 ) => {
   const { object } = await ctx.generateObject({
     feature: "researchEvidenceReview",
-    model: ctx.model ?? "claude-haiku-4-5-20251001",
+    model: ctx.model ?? FAST_MODEL,
     maxTokens: 4000,
     messages: [
       {
@@ -174,7 +175,7 @@ export const reviewResearchAnalysis = async <T extends object>(
     try {
       const { object } = await ctx.generateObject({
         feature: "researchEvidenceRepair",
-        model: ctx.model ?? "claude-haiku-4-5-20251001",
+        model: ctx.model ?? FAST_MODEL,
         maxTokens: 4000,
         messages: [
           {
