@@ -5,6 +5,19 @@
 		{
 			"changes": [
 				{
+					"kind": "changed",
+					"summary": "Trust-fit reasons address the member as you and never name input field keys",
+					"symbols": [
+						"scoreTrustFit"
+					]
+				}
+			],
+			"date": "2026-12-11",
+			"version": "0.20.10"
+		},
+		{
+			"changes": [
+				{
 					"kind": "fixed",
 					"summary": "A partner-fit citation that is not a verbatim span of its source is dropped instead of rejecting the candidate; at least one verbatim citation is still required, and only verified citations are returned in the assessment",
 					"symbols": [
