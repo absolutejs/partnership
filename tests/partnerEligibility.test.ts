@@ -38,3 +38,15 @@ test("a faithful quote of highlighted, typographic search text is cited", () => 
   expect(quoteAppearsIn(sources[0]!.quote, "It's in plumbing, HVAC, and roofing")).toBe(false);
   expect(quoteAppearsIn(sources[0]!.quote, "...")).toBe(false);
 });
+
+test("a malformed evidence field fails closed instead of failing the assessment", async () => {
+  const { assessPartnerEligibility } = await import("../src/partnerEligibility");
+  const citation = input.sources[0];
+  const run = (evidence: unknown) => assessPartnerEligibility(input, { generateObject: async (req) => ({ object: req.validate({ ...assessment, evidence }) }) });
+  // Stringified array and a lone object are recovered; malformed items dropped.
+  expect((await run(JSON.stringify([citation]))).accepted).toBe(true);
+  expect((await run(citation)).accepted).toBe(true);
+  expect((await run([citation, { url: 1 }, "x"])).assessment.evidence).toEqual([citation]);
+  // Nothing usable: the assessment parses and is rejected for lack of evidence.
+  for (const evidence of ["not json", undefined, null, 42, [{ quote: "" }]]) expect((await run(evidence)).accepted).toBe(false);
+});

@@ -9,6 +9,26 @@ export type PartnerEligibilityInput = {
 // An out-of-range verdict (e.g. partnerType "not_required") is unknown, which
 // fails closed, instead of discarding the whole assessment as unparseable.
 const Verdict = z.enum(["supported", "contradicted", "unknown"]).catch("unknown");
+const Citation = z.object({ url: z.string(), quote: z.string().min(1) });
+// Models sometimes send the evidence array as a JSON string, a single object,
+// or with malformed items. Keep every well-formed citation and drop the rest:
+// no usable evidence fails closed in partnerEligibilityDecision, instead of the
+// whole assessment (and the member's search) failing as unparseable.
+const evidenceList = (value: unknown) => {
+  const parsed = typeof value === "string" ? parseJson(value) : value;
+  const items = Array.isArray(parsed) ? parsed : parsed === undefined || parsed === null ? [] : [parsed];
+
+  return items.filter(item => Citation.safeParse(item).success);
+};
+const parseJson = (value: string) => {
+  try {
+    const parsed: unknown = JSON.parse(value);
+
+    return parsed;
+  } catch {
+    return [];
+  }
+};
 const AssessmentSchema = z.object({
   identity: Verdict,
   relationship: z.enum(["complementary", "adjacent", "competitor", "unknown"]).catch("unknown"),
@@ -16,7 +36,7 @@ const AssessmentSchema = z.object({
   audience: Verdict,
   geography: z.enum(["supported", "contradicted", "unknown", "not_required"]).catch("unknown"),
   rationale: z.string().min(1),
-  evidence: z.array(z.object({ url: z.string(), quote: z.string().min(1) })),
+  evidence: z.preprocess(evidenceList, z.array(Citation)),
 });
 export type PartnerEligibilityAssessment = z.infer<typeof AssessmentSchema>;
 
