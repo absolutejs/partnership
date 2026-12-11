@@ -68,7 +68,7 @@ export const CANDIDATE_OUTCOME_LABELS: Record<CandidateOutcome, string> = {
   known_unreachable: "Contact research found nobody reachable at this company.",
   no_domain: "No website could be found for this company.",
   not_found: "No source showed this company at its own website.",
-  relationship_excluded: "Suggested as a competitor or adjacent business the member didn't ask for.",
+  relationship_excluded: "Suggested as a competitor the member didn't ask for.",
   saved: "Saved as a match.",
   score_failed: "Saved as a match; its fit score could not be completed.",
 };
@@ -350,7 +350,10 @@ export const createCandidateLedger = (
         return { action: "skip", entry: recorded, outcome: shared.outcome, repeat: false };
       }
     }
-    if (!candidate.memberNamed && (candidate.relationship === "competitor" || candidate.relationship === "adjacent")) {
+    // Only a competitor label skips research. "Adjacent" is the suggesting
+    // model's guess and often names a partner type the member asked for, so
+    // it goes on to the evidence-based fit check, which decides it.
+    if (!candidate.memberNamed && candidate.relationship === "competitor") {
       const recorded = await record({ ...candidate, detail: candidate.relationship, outcome: "relationship_excluded", scope, stage: "screened" });
 
       return { action: "skip", entry: recorded, outcome: "relationship_excluded", repeat: false };

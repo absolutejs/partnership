@@ -73,11 +73,12 @@ describe("screening", () => {
     expect(entries.size).toBe(1);
     expect([...entries.values()][0]).toMatchObject({ aliases: ["Loom Inc"], timesSuggested: 2 });
   });
-  test("competitors and adjacent businesses are remembered, unless the member named them", async () => {
+  test("competitors are remembered, unless the member named them; adjacent goes on to the fit check", async () => {
     const { ledger } = setup();
-    expect(await ledger.screen(andrea, { kind: "company", memberNamed: false, name: "Calendly", relationship: "adjacent" })).toMatchObject({ action: "skip", outcome: "relationship_excluded", repeat: false });
+    expect(await ledger.screen(andrea, { kind: "company", memberNamed: false, name: "Strategic Coach", relationship: "adjacent" })).toEqual({ action: "research" });
+    expect(await ledger.screen(andrea, { kind: "company", memberNamed: false, name: "Calendly", relationship: "competitor" })).toMatchObject({ action: "skip", outcome: "relationship_excluded", repeat: false });
     expect(await ledger.screen(andrea, { kind: "company", memberNamed: false, name: "Calendly", relationship: "complementary" })).toMatchObject({ action: "skip", repeat: true });
-    expect(await ledger.screen(andrea, { kind: "company", memberNamed: true, name: "Calendly", relationship: "adjacent" })).toEqual({ action: "research" });
+    expect(await ledger.screen(andrea, { kind: "company", memberNamed: true, name: "Calendly", relationship: "competitor" })).toEqual({ action: "research" });
   });
   test("a named candidate never re-buys a paid verdict under the current rules", async () => {
     const { ledger } = setup();

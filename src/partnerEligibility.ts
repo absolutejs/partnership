@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { PartnershipContext } from "./ai";
-import { FAST_MODEL } from "./models";
+import { STANDARD_MODEL } from "./models";
 
 export type PartnerEligibilityInput = {
   memberContext: string;
@@ -131,7 +131,10 @@ Return a concise factual rationale grounded in sources and verbatim evidence quo
 export const assessPartnerEligibility = async (input: PartnerEligibilityInput, context: PartnershipContext) => {
   const { object } = await context.generateObject({
     feature: "partnerEligibility", maxTokens: 1600,
-    model: context.model ?? FAST_MODEL,
+    // Sonnet 5.5: in a replay of real sourcing candidates it judged 26/36
+    // correctly with no false accepts; Haiku 5.5 rejected requested partner
+    // types as "contradicted" (12/36) and Haiku 4.5 scored 19/36.
+    model: context.model ?? STANDARD_MODEL,
     systemPrompt: SYSTEM, messages: [{ role: "user", content: JSON.stringify(input) }],
     schema: z.toJSONSchema(AssessmentSchema), validate: raw => AssessmentSchema.parse(raw),
     toolName: "assess_partner_eligibility", toolDescription: "Assess actual partner fit from retrieved evidence, failing closed on missing or contradictory evidence.",
