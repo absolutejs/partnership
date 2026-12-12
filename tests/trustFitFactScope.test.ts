@@ -60,3 +60,10 @@ test('a fit compared with a stated partner criterion is a target claim; owned-re
  expect((await scoreTrustFit(withCriteria,context(d,[claim('memberTarget','member.requirements.top_channels.0')]))).review?.rejected.find(x=>x.field==='yourFit')?.issues.join(' ')).toContain('memberTarget needs');
  expect((await scoreTrustFit(withCriteria,context(d,[claim('memberTarget','source-0-passage-0')]))).review?.status).toBe('partial');
 });
+
+test('a fit compared with a stated goal is a target claim',async()=>{
+ const withGoals:TrustFitInput={...input,member:{...input.member,goals:['Land an anchor landscape association partnership within 90 days'],requirements:{...input.member.requirements,goal_90d:'Land an anchor landscape association partnership'}}};
+ const d=draft('You said you want an anchor landscape association partnership, and this is a landscape association.');
+ expect((await scoreTrustFit(withGoals,context(d,[claim('memberTarget','member.goals.0')]))).review?.status).toBe('approved');
+ expect((await scoreTrustFit(withGoals,context(d,[claim('memberTarget','member.requirements.goal_90d')]))).review?.rejected.find(x=>x.field==='yourFit')?.issues.join(' ')).toContain('memberTarget needs');
+});

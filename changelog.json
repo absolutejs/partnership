@@ -6,6 +6,28 @@
 			"changes": [
 				{
 					"kind": "fixed",
+					"summary": "scoreTrustFit no longer rejects a member-expertise claim that names no credential: only a credential the claim actually asserts (expert, specialist, authority, credibility) must appear in the cited member.identityRole or member.strengths item",
+					"symbols": [
+						"scoreTrustFit"
+					]
+				},
+				{
+					"kind": "added",
+					"summary": "TrustFitMember.goals: outcomes the member said they want. A fit compared with one of them (member.goals.N) is a target reference, like partner criteria; owned-reach fields still are not targets",
+					"symbols": [
+						"scoreTrustFit",
+						"TrustFitInput",
+						"TrustFitMember"
+					]
+				}
+			],
+			"date": "2026-12-11",
+			"version": "0.22.4"
+		},
+		{
+			"changes": [
+				{
+					"kind": "fixed",
 					"summary": "scoreTrustFit accepts the member's listed partner criteria (member.partnerCriteria) as a target reference, so a fit compared with a partner type the member asked for is no longer rejected; owned-reach fields still are not targets",
 					"symbols": [
 						"scoreTrustFit",
