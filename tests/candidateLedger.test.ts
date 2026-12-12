@@ -140,6 +140,14 @@ describe("planning and rules versions", () => {
     await upgraded.record({ kind: "company", name: "Old C", outcome: "not_found", scope: andrea, stage: "identity" });
     expect((await upgraded.planRound(andrea, "company", [])).priority).toEqual(["Old B", "Old A"]);
   });
+  test("a person hidden as unreachable is researched again once identity rules move on, but never queued for paid recheck", async () => {
+    const { ledger, policy, store } = setup({ fitRulesVersion: 1, identityRulesVersion: 1 });
+    await ledger.record({ kind: "person", name: "Linda Turnage", outcome: "hidden_unreachable", scope: andrea, stage: "identity" });
+    expect(await ledger.screen(andrea, { kind: "person", memberNamed: false, name: "Linda Turnage" })).toMatchObject({ action: "skip", outcome: "hidden_unreachable" });
+    const upgraded = createCandidateLedger(store, { ...policy, identityRulesVersion: 2 }, () => new Date("2026-12-10T16:00:00Z"));
+    expect(await upgraded.screen(andrea, { kind: "person", memberNamed: false, name: "Linda Turnage" })).toEqual({ action: "research" });
+    expect((await upgraded.planRound(andrea, "person", [])).priority).toEqual([]);
+  });
   test("named candidates come first unless already settled, and remembered names are excluded", async () => {
     const { ledger } = setup();
     await ledger.record({ kind: "company", matchId: "m3", name: "Dan Martell", outcome: "saved", scope: andrea, stage: "saved" });

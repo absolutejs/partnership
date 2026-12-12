@@ -40,7 +40,9 @@ const OUTCOME_RULES: Record<CandidateOutcome, { family: RulesFamily; memory: Mem
   duplicate: { family: null, memory: "match", negative: false },
   error: { family: null, memory: "none", negative: false },
   fit_rejected: { family: "fit", memory: "window", negative: true },
-  hidden_unreachable: { family: null, memory: "window", negative: true },
+  // Reachability is found by the host's evidence lookups, so an identity rules
+  // bump (a better contact search) rechecks people hidden under older rules.
+  hidden_unreachable: { family: "identity", memory: "window", negative: true },
   known_unreachable: { family: null, memory: "recheck", negative: true },
   no_domain: { family: "identity", memory: "window", negative: true },
   not_found: { family: "identity", memory: "window", negative: true },

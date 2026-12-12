@@ -6,6 +6,19 @@
 			"changes": [
 				{
 					"kind": "fixed",
+					"summary": "A hidden_unreachable verdict belongs to the identity rules family: bumping identityRulesVersion now researches people hidden under older rules again (they stay out of the stale recheck queue). It was remembered for the full window whatever the rules",
+					"symbols": [
+						"createCandidateLedger"
+					]
+				}
+			],
+			"date": "2026-12-12",
+			"version": "0.22.5"
+		},
+		{
+			"changes": [
+				{
+					"kind": "fixed",
 					"summary": "scoreTrustFit no longer rejects a member-expertise claim that names no credential: only a credential the claim actually asserts (expert, specialist, authority, credibility) must appear in the cited member.identityRole or member.strengths item",
 					"symbols": [
 						"scoreTrustFit"
