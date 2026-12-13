@@ -51,3 +51,18 @@ test('email presentation has no report headings and legal templates retain draft
   expect(legal.markdown).toStartWith('**Non-binding draft');
  }
 });
+
+test("a saved pitch deck keeps interview wording and preparation questions private", () => {
+ const original = renderAssetEvidencePlan(sources, { sections: [
+  { heading: "Overview", blocks: [{ kind: "proposal", text: "Proposed: host a workshop." }] },
+  { heading: "Commercial terms", blocks: [{ kind: "source", evidenceId: facts[0]!.id }, { kind: "question", text: "Which terms should we agree?" }] }
+ ], missingInputs: ["Confirm target audience"] });
+ const display = presentAssetEvidenceDocument(sources, original.markdown, original.evidenceDocument, {assetType: "pitch_deck"});
+ expect(display.markdown).toContain("**Proposed:** host a workshop");
+ expect(display.markdown).not.toContain("sold 41 tickets");
+ expect(display.markdown).not.toContain("Confirm target audience");
+ expect(display.markdown).toContain("Which terms should we agree?");
+ expect(display.missingInputs).toContain("Confirm target audience");
+ expect(display.missingInputs).toContain("Review the recorded commercial terms and confirm the wording before sharing.");
+ expect(validateAssetEvidenceDocument(sources, original.markdown, original.evidenceDocument)).toEqual(original);
+});

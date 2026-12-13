@@ -200,6 +200,7 @@ export const presentAssetEvidenceDocument = (sources: readonly AssetEvidenceSour
   const references = new Map<string, AssetPresentationSource>();
   const format = options.assetType ? ASSET_FORMATS[options.assetType] : undefined;
   const seen = new Set<string>();
+  const missingInputs = new Set(validated.plan.missingInputs);
   const sections = validated.plan.sections.flatMap(section => {
     const blocks = section.blocks.flatMap(block => {
       const key = block.kind === "source" ? `source:${records.get(block.evidenceId)?.text}` : `${block.kind}:${block.text}`;
@@ -221,11 +222,18 @@ export const presentAssetEvidenceDocument = (sources: readonly AssetEvidenceSour
       }
       if (block.kind !== "source") {
         const label = block.kind === "proposal" ? "Proposed" : block.kind === "question" ? "To confirm" : "Hypothetical example (fictional, not an actual result)";
-        const text = block.kind === "proposal" ? block.text.replace(/^Propose (?:that )?/iu, "") : block.text;
+        const text = block.kind === "proposal" ? block.text.replace(/^(?:Proposed:\s*|Propose (?:that )?)/iu, "") : block.text;
         return format?.mode === "email" && block.kind === "proposal" ? plain(text) : `**${label}:** ${plain(text)}`;
       }
       const record = records.get(block.evidenceId);
       if (!record) throw new Error("Missing validated source record");
+      // Older decks can contain unedited interview dialogue as commercial
+      // terms. Keep the evidence intact for review and omit it from the pitch.
+      if (options.assetType === "pitch_deck" && section.heading === "Commercial terms"
+          && /(?:^|\/)transcript(?:\/|$)/iu.test(record.pointer)) {
+        missingInputs.add("Review the recorded commercial terms and confirm the wording before sharing.");
+        return [];
+      }
       let reference = references.get(record.sourceId);
       if (!reference) {
         reference = { number: references.size + 1, label: record.sourceLabel, provenance: record.provenance, excerpts: [] };
@@ -242,5 +250,5 @@ export const presentAssetEvidenceDocument = (sources: readonly AssetEvidenceSour
   if (format?.mode === "legal") sections.unshift("**Non-binding draft — for negotiation and legal review.**");
   const publicSources = [...references.values()];
   if (publicSources.length) sections.push(`## Sources\n\n${publicSources.map(source => `[${source.number}] ${plain(source.label)} — ${plain(source.provenance)}`).join("\n\n")}`);
-  return { markdown: sections.join("\n\n"), sources: publicSources, missingInputs: [...validated.plan.missingInputs] };
+  return { markdown: sections.join("\n\n"), sources: publicSources, missingInputs: [...missingInputs] };
 };
