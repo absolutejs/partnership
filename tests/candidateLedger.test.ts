@@ -56,6 +56,21 @@ describe("identity", () => {
     expect(registrableDomain("https://www.linkedin.com/company/x")).toBeNull();
     expect(registrableDomain("not a domain")).toBeNull();
   });
+  test("a customer page under a hosting platform's path identifies no organization; the bare platform is itself", () => {
+    expect(registrableDomain("https://www.iheart.com/podcast/256-potty-talk-31127342/")).toBeNull();
+    expect(registrableDomain("https://www.skool.com/contractor-mastermind/about")).toBeNull();
+    expect(registrableDomain("https://www.buzzsprout.com/123456")).toBeNull();
+    expect(registrableDomain("https://www.meetup.com/austin-contractors/")).toBeNull();
+    expect(registrableDomain("https://www.skool.com/")).toBe("skool.com");
+    expect(registrableDomain("iheart.com")).toBe("iheart.com");
+    expect(registrableDomain("crewless.buzzsprout.com/episodes/1")).toBe("crewless.buzzsprout.com");
+    expect(registrableDomain("https://www.landscapeprofessionals.org/LP/About")).toBe("landscapeprofessionals.org");
+  });
+  test("two podcasts on one hosting platform are two candidates, not one", async () => {
+    const { ledger } = setup();
+    await ledger.record({ domain: "https://www.iheart.com/podcast/256-potty-talk/", kind: "company", name: "Potty Talk", outcome: "saved", matchId: "m1", scope: andrea, stage: "saved" });
+    expect(await ledger.afterResolve(andrea, { domain: "https://www.iheart.com/podcast/999-hvac-hour/", kind: "company", memberNamed: false, name: "HVAC Hour" })).toEqual({ action: "research" });
+  });
   test("name variants converge on one identity once the domain is known", () => {
     const a = candidateIdentity({ domain: "profitfirstprofessionals.com", kind: "company", name: "Profit First Professionals" });
     const b = candidateIdentity({ domain: "https://www.profitfirstprofessionals.com", kind: "company", name: "Profit First Professionals International" });

@@ -167,17 +167,26 @@ export const normalizeCandidateName = (name: string) => {
 const TWO_LEVEL_SUFFIXES = new Set(["co.uk", "org.uk", "ac.uk", "gov.uk", "com.au", "net.au", "org.au", "co.nz", "org.nz", "co.za", "com.br", "com.mx", "co.jp", "co.in", "com.sg", "com.hk"]);
 // Hosting platforms give each customer a subdomain: the subdomain is the identity.
 const HOSTED_PLATFORMS = new Set(["substack.com", "wixsite.com", "squarespace.com", "myshopify.com", "github.io", "webflow.io", "wordpress.com", "blogspot.com", "mykajabi.com", "kajabi.com", "teachable.com", "thinkific.com", "podbean.com", "buzzsprout.com", "notion.site", "carrd.co", "framer.website", "netlify.app", "vercel.app", "mn.co"]);
+// These platforms identify each customer by path (iheart.com/podcast/x,
+// skool.com/community, meetup.com/group). A page under a path is a customer
+// and identifies no organization; the bare host is the platform itself.
+const PATH_HOSTED_PLATFORMS = new Set(["iheart.com", "skool.com", "meetup.com", "eventbrite.com", "patreon.com", "anchor.fm", "soundcloud.com", "podchaser.com", "listennotes.com", "player.fm", "castbox.fm", "pandora.com", "audible.com", "amazon.com", "goodreads.com", "gumroad.com", "calendly.com", "beacons.ai", "stan.store", "ko-fi.com", "whop.com", "discord.com", "discord.gg", "reddit.com", "github.com", "twitch.tv", "vimeo.com", "rumble.com", "pinterest.com", "threads.net", "yelp.com", "bbb.org", "glassdoor.com", "indeed.com", "zoominfo.com"]);
 // Profiles on these sites are not a company's own domain.
 const PROFILE_SITES = new Set(["linkedin.com", "facebook.com", "instagram.com", "x.com", "twitter.com", "youtube.com", "tiktok.com", "medium.com", "crunchbase.com", "wikipedia.org", "linktr.ee", "google.com", "apple.com", "spotify.com"]);
 
 /** The registrable domain that identifies an organization, or null when the
- *  input is not usable as one (profile and social sites, invalid hosts). */
+ *  input is not usable as one (profile and social sites, a customer's page
+ *  under a hosting platform's path, invalid hosts). Pass the full URL: a path
+ *  is what tells a platform's customer from the platform. */
 export const registrableDomain = (input: string | null | undefined) => {
   if (!input) return null;
-  const host = input
+  const address = input
     .trim()
     .toLowerCase()
-    .replace(/^[a-z][a-z0-9+.-]*:\/\//u, "")
+    .replace(/^[a-z][a-z0-9+.-]*:\/\//u, "");
+  const pathStart = address.search(/[/?#]/u);
+  const hasPath = pathStart !== -1 && !/^[/?#]+$/u.test(address.slice(pathStart));
+  const host = address
     .split(/[/?#]/u)[0]
     ?.replace(/:\d+$/u, "")
     .replace(/\.$/u, "")
@@ -190,6 +199,7 @@ export const registrableDomain = (input: string | null | undefined) => {
   if (HOSTED_PLATFORMS.has(registrable) && labels.length > suffixLabels)
     return labels.slice(-(suffixLabels + 1)).join(".");
   if (PROFILE_SITES.has(registrable)) return null;
+  if (hasPath && (PATH_HOSTED_PLATFORMS.has(registrable) || HOSTED_PLATFORMS.has(registrable))) return null;
 
   return labels.length >= suffixLabels ? registrable : null;
 };

@@ -6,6 +6,21 @@
 			"changes": [
 				{
 					"kind": "fixed",
+					"summary": "registrableDomain returns null for a customer's page under a hosting platform's path (iheart.com/podcast/x, skool.com/community, meetup.com/group, buzzsprout.com/123, ...); the bare platform host still identifies the platform. Two podcasts or communities on one platform were one candidate identity",
+					"symbols": [
+						"registrableDomain",
+						"candidateIdentity",
+						"createCandidateLedger"
+					]
+				}
+			],
+			"date": "2026-12-13",
+			"version": "0.22.6"
+		},
+		{
+			"changes": [
+				{
+					"kind": "fixed",
 					"summary": "A hidden_unreachable verdict belongs to the identity rules family: bumping identityRulesVersion now researches people hidden under older rules again (they stay out of the stale recheck queue). It was remembered for the full window whatever the rules",
 					"symbols": [
 						"createCandidateLedger"
