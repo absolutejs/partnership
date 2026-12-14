@@ -89,3 +89,20 @@ test("a missing or malformed geography-requirement answer counts as stated", asy
   expect((await run({ memberGeographyStated: "no" })).accepted).toBe(false);
   expect((await run({ memberGeographyStated: false })).accepted).toBe(true);
 });
+
+test("a current sponsor brief displaces old categories and still requires verified fit", async () => {
+  const { assessPartnerEligibility } = await import("../src/partnerEligibility");
+  const brief = { ...input, memberContext: "Event organizer", currentRequest: "Coffee brands sponsoring culinary events", requestedPartnerTypes: ["venues"], candidate: { name: "Coffee" }, sources: [{url:"https://coffee.example/events",quote:"We sponsor local food festivals."}] };
+  const supported = { ...assessment, relationship: "adjacent" as const, evidence: brief.sources };
+  const result = await assessPartnerEligibility(brief, {
+    generateObject: async request => {
+      expect(JSON.parse(request.messages[0]!.content).requestedPartnerTypes).toEqual([brief.currentRequest]);
+      expect(request.systemPrompt).toContain("potential buyer of exposure");
+      return {object:request.validate(supported)};
+    },
+  });
+  expect(result.accepted).toBe(true);
+  expect(brief.requestedPartnerTypes).toEqual(["venues"]);
+  for (const failure of [{relationship:"competitor" as const},{audience:"unknown" as const},{partnerType:"contradicted" as const},{evidence:[]}])
+    expect(partnerEligibilityDecision(brief,{...supported,...failure}).accepted).toBe(false);
+});

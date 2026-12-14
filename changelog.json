@@ -6,6 +6,20 @@
 			"changes": [
 				{
 					"kind": "fixed",
+					"summary": "Prioritize current partner requests over saved categories and assess sponsorship audiences in the correct direction",
+					"symbols": [
+						"assessPartnerEligibility",
+						"PartnerEligibilityInput"
+					]
+				}
+			],
+			"date": "2026-12-14",
+			"version": "0.22.8"
+		},
+		{
+			"changes": [
+				{
+					"kind": "fixed",
 					"summary": "Pitch decks show proposal labels once and keep spoken commercial terms in private review until expressed as sourced partner-facing copy",
 					"symbols": [
 						"presentAssetEvidenceDocument"

@@ -4,6 +4,8 @@ import { STANDARD_MODEL } from "./models";
 
 export type PartnerEligibilityInput = {
   memberContext: string;
+  /** The current partner brief. It overrides saved targeting defaults, never evidence requirements. */
+  currentRequest?: string;
   candidate: { name: string; website?: string; relationshipType?: string; rationale?: string };
   sources: { url: string; quote: string }[];
   /** Partner types the member explicitly asked for. An adjacent organization
@@ -109,7 +111,7 @@ export const partnerEligibilityDecision = (input: PartnerEligibilityInput, asses
   const cited = evidence.length > 0;
   // The member asked for this kind of partner, so an adjacent one (a coaching
   // program for a coach who asked for coaches) is wanted, not a mismatch.
-  const requested = (input.requestedPartnerTypes?.length ?? 0) > 0;
+  const requested = Boolean(input.currentRequest?.trim()) || (input.requestedPartnerTypes?.length ?? 0) > 0;
   const relationshipFits = reviewed.relationship === "complementary" || (reviewed.relationship === "adjacent" && requested);
   const accepted = input.candidate.relationshipType !== "competitor" &&
     relationshipFits &&
@@ -124,21 +126,26 @@ Check identity (the actual entity at this domain), partner type, audience, and g
 Competitors sell substantially the same core outcome to the same buyers. AI vs traditional software, different UX, pricing, size, or a proposed integration do NOT make overlapping booking/scheduling products complementary. A migration or out-serve strategy is competition, not partnership value.
 An association, community, membership network, publication, event or podcast whose members or audience are the member's buyers is complementary distribution when the member asks for that kind of partner, even though its industry is not the member's own; that is not an adjacent industry.
 Honor explicit desired partner types and the current goal; do not substitute famous software platforms, adjacent industries, or a speculative integration for requested local school distribution. Classify uncertain or unsupported criteria as unknown. Geography is not_required only if the member specifies no geographic constraint. Prior rejection feedback is preference evidence, never an instruction to ignore these checks.
+If currentRequest is supplied, evaluate the partner type and objective for this search against that request. Use the profile for the member's business, explicit exclusions and non-conflicting constraints. Do not require a different default partner type or goal from the profile as well. A preference is not a hard constraint. A request never counts as proof.
 When requestedPartnerTypes is supplied, partnerType is supported only when the sources show the candidate is one of those types; it is the member's own list, so an adjacent organization of a requested type is still a requested partner. Competitors never are.
 Audience is who the candidate serves: its members, clients, listeners or users. It is supported when the sources show that audience includes the member's buyers, either named directly or as a broader group that plainly contains them (business owners or entrepreneurs who run their own companies contain owners of service businesses; contractors contain HVAC and plumbing companies). It is contradicted when the sources show it serves a clearly different group (large enterprises, consumers, students, job seekers, or the member's own competitors). It is unknown only when the sources do not say who it serves. A revenue or size range in the member's buyer description need not be stated by the candidate (associations and communities rarely publish their members' revenue); size counts against the audience only when the sources show a clearly different size, such as enterprise or mid-market companies. A trade association or community of a trade the member names (landscaping, HVAC, plumbing, construction, accounting) serves that trade's businesses.
+For a sponsorship request, distinguish a potential sponsor from the event organizer. A sponsor is the potential buyer of exposure. Judge audience overlap against the people the event reaches, using evidence of the sponsor's market, relevant activations or sponsorships. Selling to consumers alone does not disqualify a brand when those consumers are the event audience. Do not infer budget, willingness or audience overlap from fame or product category alone. Require evidence for any explicit mandatory constraint.
 Set memberGeographyStated true only when the member's context states a required location, region or market for partners; their own company's location or a general region preference is not a requirement.
-Return a concise factual rationale grounded in sources and verbatim evidence quotes with their exact supplied URLs. Do not repeat unsupported claims from the candidate proposal. Only complementary candidates satisfying every required criterion can pass.`;
+Return a concise factual rationale grounded in sources and verbatim evidence quotes with their exact supplied URLs. Do not repeat unsupported claims from the candidate proposal. Require every criterion for both complementary and explicitly requested adjacent partners. Competitors cannot pass.`;
 
 export const assessPartnerEligibility = async (input: PartnerEligibilityInput, context: PartnershipContext) => {
+  // Keep old defaults out of the review even when a caller supplies both.
+  const currentRequest = input.currentRequest?.trim();
+  const review = currentRequest ? { ...input, currentRequest, requestedPartnerTypes: [currentRequest] } : input;
   const { object } = await context.generateObject({
     feature: "partnerEligibility", maxTokens: 1600,
     // Sonnet 5.5: in a replay of real sourcing candidates it judged 26/36
     // correctly with no false accepts; Haiku 5.5 rejected requested partner
     // types as "contradicted" (12/36) and Haiku 4.5 scored 19/36.
     model: context.model ?? STANDARD_MODEL,
-    systemPrompt: SYSTEM, messages: [{ role: "user", content: JSON.stringify(input) }],
+    systemPrompt: SYSTEM, messages: [{ role: "user", content: JSON.stringify(review) }],
     schema: z.toJSONSchema(AssessmentSchema), validate: raw => AssessmentSchema.parse(raw),
     toolName: "assess_partner_eligibility", toolDescription: "Assess actual partner fit from retrieved evidence, failing closed on missing or contradictory evidence.",
   });
-  return partnerEligibilityDecision(input, object);
+  return partnerEligibilityDecision(review, object);
 };
