@@ -5,6 +5,20 @@
 		{
 			"changes": [
 				{
+					"kind": "added",
+					"summary": "Compare measurable client decisions and identify material priority choices before preparing an offer",
+					"symbols": [
+						"compareClientOutcomes",
+						"ClientOutcome"
+					]
+				}
+			],
+			"date": "2026-12-15",
+			"version": "0.22.13"
+		},
+		{
+			"changes": [
+				{
 					"kind": "fixed",
 					"summary": "Review proposal premises against explicitly selected research excerpts",
 					"symbols": [
