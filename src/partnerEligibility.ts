@@ -6,6 +6,8 @@ export type PartnerEligibilityInput = {
   memberContext: string;
   /** The current partner brief. It overrides saved targeting defaults, never evidence requirements. */
   currentRequest?: string;
+  /** Host is seeking a sponsor. Supply first-party program terms and activity as sources. */
+  sponsorReview?: boolean;
   candidate: { name: string; website?: string; relationshipType?: string; rationale?: string };
   sources: { url: string; quote: string }[];
   /** Partner types the member explicitly asked for. An adjacent organization
@@ -39,6 +41,7 @@ const AssessmentSchema = z.object({
   identity: Verdict,
   relationship: z.enum(["complementary", "adjacent", "competitor", "unknown"]).catch("unknown"),
   partnerType: Verdict,
+  sponsorEligibility: Verdict.optional(),
   audience: Verdict,
   geography: z.enum(["supported", "contradicted", "unknown", "not_required"]).catch("unknown"),
   // Asked on its own: whether the member stated any geographic requirement.
@@ -99,6 +102,13 @@ const geographyFits = (assessment: PartnerEligibilityAssessment) =>
   assessment.geography === "supported" || assessment.geography === "not_required" ||
   (assessment.geography === "unknown" && assessment.memberGeographyStated === false);
 
+// A product page or an organizer selling sponsor tickets is not evidence
+// that the candidate sponsors events. Conditions apply to this exact request.
+const sponsorActivity = /\b(?:sponsor(?:ship|ships|s|ed|ing)?|event partners?|brand activations?|product sampling|sampling events?|underwrit(?:e|es|ing)|underwrote)\b/iu;
+const sponsorFits = (input: PartnerEligibilityInput, assessment: PartnerEligibilityAssessment) =>
+  !input.sponsorReview || (assessment.sponsorEligibility === "supported" &&
+    assessment.evidence.some(item => sponsorActivity.test(item.quote)));
+
 /** The host must persist only accepted candidates. Unknown evidence is not a pass. */
 export const partnerEligibilityDecision = (input: PartnerEligibilityInput, assessment: PartnerEligibilityAssessment) => {
   // One paraphrased quote must not sink an otherwise evidenced candidate:
@@ -117,7 +127,7 @@ export const partnerEligibilityDecision = (input: PartnerEligibilityInput, asses
     relationshipFits &&
     reviewed.identity === "supported" && reviewed.partnerType === "supported" &&
     reviewed.audience === "supported" &&
-    geographyFits(reviewed) && cited;
+    geographyFits(reviewed) && cited && sponsorFits(input, reviewed);
   return { accepted, assessment: reviewed, reason: accepted ? reviewed.rationale : `Candidate did not meet evidenced partner requirements: ${reviewed.rationale}` };
 };
 
@@ -130,6 +140,7 @@ If currentRequest is supplied, evaluate the partner type and objective for this 
 When requestedPartnerTypes is supplied, partnerType is supported only when the sources show the candidate is one of those types; it is the member's own list, so an adjacent organization of a requested type is still a requested partner. Competitors never are.
 Audience is who the candidate serves: its members, clients, listeners or users. It is supported when the sources show that audience includes the member's buyers, either named directly or as a broader group that plainly contains them (business owners or entrepreneurs who run their own companies contain owners of service businesses; contractors contain HVAC and plumbing companies). It is contradicted when the sources show it serves a clearly different group (large enterprises, consumers, students, job seekers, or the member's own competitors). It is unknown only when the sources do not say who it serves. A revenue or size range in the member's buyer description need not be stated by the candidate (associations and communities rarely publish their members' revenue); size counts against the audience only when the sources show a clearly different size, such as enterprise or mid-market companies. A trade association or community of a trade the member names (landscaping, HVAC, plumbing, construction, accounting) serves that trade's businesses.
 For a sponsorship request, distinguish a potential sponsor from the event organizer. A sponsor is the potential buyer of exposure. Judge audience overlap against the people the event reaches, using evidence of the sponsor's market, relevant activations or sponsorships. Selling to consumers alone does not disqualify a brand when those consumers are the event audience. Do not infer budget, willingness or audience overlap from fame or product category alone. Require evidence for any explicit mandatory constraint.
+When sponsorReview is true, set sponsorEligibility separately. Read every supplied program condition, including sponsorship FAQs, restrictions, application deadlines, age, region, event type, nonprofit eligibility and charitable-beneficiary rules. A past sponsorship does not override current restrictions. Use supported only for documented sponsor activity in the relevant market and when the member meets all applicable mandatory conditions. Use unknown for any missing qualification, missing evidence of sponsor activity, or an unclear policy. Use contradicted when excluded or closed. A charity-only program cannot qualify a commercial event without an explicitly eligible beneficiary. Do not apply a restriction on a separate donation program to an independently evidenced commercial program. Quote the sponsor activity verbatim and cite any applicable restrictions. Explain the deciding conditions in the rationale. Never imply a commitment.
 Set memberGeographyStated true only when the member's context states a required location, region or market for partners; their own company's location or a general region preference is not a requirement.
 Return a concise factual rationale grounded in sources and verbatim evidence quotes with their exact supplied URLs. Do not repeat unsupported claims from the candidate proposal. Require every criterion for both complementary and explicitly requested adjacent partners. Competitors cannot pass.`;
 
@@ -144,7 +155,7 @@ export const assessPartnerEligibility = async (input: PartnerEligibilityInput, c
     // types as "contradicted" (12/36) and Haiku 4.5 scored 19/36.
     model: context.model ?? STANDARD_MODEL,
     systemPrompt: SYSTEM, messages: [{ role: "user", content: JSON.stringify(review) }],
-    schema: z.toJSONSchema(AssessmentSchema), validate: raw => AssessmentSchema.parse(raw),
+    schema: z.toJSONSchema(input.sponsorReview ? AssessmentSchema.extend({ sponsorEligibility: Verdict }) : AssessmentSchema), validate: raw => AssessmentSchema.parse(raw),
     toolName: "assess_partner_eligibility", toolDescription: "Assess actual partner fit from retrieved evidence, failing closed on missing or contradictory evidence.",
   });
   return partnerEligibilityDecision(review, object);

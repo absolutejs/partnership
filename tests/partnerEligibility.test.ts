@@ -106,3 +106,22 @@ test("a current sponsor brief displaces old categories and still requires verifi
   for (const failure of [{relationship:"competitor" as const},{audience:"unknown" as const},{partnerType:"contradicted" as const},{evidence:[]}])
     expect(partnerEligibilityDecision(brief,{...supported,...failure}).accepted).toBe(false);
 });
+
+test("sponsor eligibility needs both a supported review and a real cited activity", async () => {
+  const { assessPartnerEligibility } = await import("../src/partnerEligibility");
+  const activity = {url:"https://coffee.example/partners",quote:"We sponsor public food festivals."};
+  const terms = {url:"https://coffee.example/rules",quote:"Sponsorship requests must benefit a registered charity."};
+  const request = {...input,sponsorReview:true,sources:[activity,terms]};
+  for (const sponsorEligibility of [undefined,"unknown","contradicted"] as const)
+    expect(partnerEligibilityDecision(request,{...assessment,evidence:[activity],sponsorEligibility}).accepted).toBe(false);
+  const positive = {...assessment,sponsorEligibility:"supported" as const};
+  expect(partnerEligibilityDecision({...input,sponsorReview:true},positive).accepted).toBe(false);
+  expect(partnerEligibilityDecision(request,{...positive,evidence:[{...activity,quote:"We sponsor every event"}]}).accepted).toBe(false);
+  expect(partnerEligibilityDecision({...request,sources:[activity]},{...positive,evidence:[activity]}).accepted).toBe(true);
+  const result=await assessPartnerEligibility(request,{generateObject:async req=>{
+    expect(req.schema.required).toContain("sponsorEligibility");
+    expect(req.systemPrompt).toContain("charitable-beneficiary");
+    return {object:req.validate({...assessment,evidence:[activity,terms],sponsorEligibility:"unknown"})};
+  }});
+  expect(result.accepted).toBe(false);
+});

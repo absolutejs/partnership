@@ -6,6 +6,22 @@
 			"changes": [
 				{
 					"kind": "fixed",
+					"summary": "Require a distinct eligibility review and cited sponsorship activity for sponsor searches",
+					"symbols": [
+						"assessPartnerEligibility",
+						"partnerEligibilityDecision",
+						"PartnerEligibilityInput",
+						"PartnerEligibilityAssessment"
+					]
+				}
+			],
+			"date": "2026-12-15",
+			"version": "0.22.9"
+		},
+		{
+			"changes": [
+				{
+					"kind": "fixed",
 					"summary": "Prioritize current partner requests over saved categories and assess sponsorship audiences in the correct direction",
 					"symbols": [
 						"assessPartnerEligibility",
