@@ -15,3 +15,19 @@ test("a proposed application must attribute both passages to the correct party",
   const missing = { status: "missing", question: "Who selects the replacement after the inspection?" };
   expect(await reviewOpportunityApplication(plan, review(missing))).toEqual(missing);
 });
+
+test("corroboration has separate selectable recipient IDs and cannot replace a missing citation", async () => {
+  const support = { source: "process", quote: "We check shuttle dimensions during repairs." };
+  const value = { status: "supported", recipientAction: "R2", senderCapability: "S1", application: "Compare sizes." };
+  const ctx: PartnershipContext = { async generateObject(req) {
+    expect(JSON.parse(String(req.messages[0]?.content))).toMatchObject({
+      recipient: { R1: plan.recipientEvidence.quote, R2: support.quote }, supplementalIds: ["R2"],
+    });
+    return { object: req.validate(value) };
+  } };
+  expect(await reviewOpportunityApplication(plan, ctx, support)).toMatchObject({ recipientAction: support.quote });
+  for (const source of ["", plan.recipientEvidence.source])
+    expect((await reviewOpportunityApplication(plan, review(value), { ...support, source })).status).toBe("missing");
+  expect((await reviewOpportunityApplication({ ...plan, recipientEvidence: { source: "case", quote: "" } }, ctx, support)).status).toBe("missing");
+  expect((await reviewOpportunityApplication(plan, review({ ...value, senderCapability: "R2" }), support)).status).toBe("missing");
+});

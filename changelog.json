@@ -6,6 +6,19 @@
 			"changes": [
 				{
 					"kind": "fixed",
+					"summary": "Keep corroborating recipient evidence available when reviewing a proposed client activity",
+					"symbols": [
+						"reviewOpportunityApplication"
+					]
+				}
+			],
+			"date": "2026-12-15",
+			"version": "0.22.11"
+		},
+		{
+			"changes": [
+				{
+					"kind": "fixed",
 					"summary": "Separate later contact validation from sponsor fit and recognize documented event sampling",
 					"symbols": [
 						"PartnerEligibilityInput",
