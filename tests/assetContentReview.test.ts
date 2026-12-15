@@ -106,3 +106,17 @@ test('quotation polish is a suggestion while real context and factual defects st
 test('a reported defect cannot be classified as none',async()=>{
  await expect(reviewAssetContent(input,{generateObject:async req=>({object:req.validate({blocks:[{index:0,kind:'none',issue:'Unclassified problem.'}],documentFindings:[],requiredInputs:[]})})})).rejects.toThrow('classify every reported defect');
 });
+
+test("proposal review sees only explicitly selected, unrestricted research excerpts", async () => {
+ const selected = {id:"service",kind:"research",label:"Provider",content:"We compare two estimates."};
+ const sources = [selected, { ...selected, id:"private",content:"PRIVATE" }, { ...selected,id:"restricted",evidenceSelection:[],content:"RESTRICTED" }, { ...selected,id:"background",kind:"intake",content:"INTAKE" }];
+ const doc = renderAssetEvidencePlan(sources,{sections:[{heading:"Offer",blocks:[{kind:"proposal",text:"Try comparing your estimates."}]}],missingInputs:[]});
+ for (const proposalSourceIds of [undefined, ["service","restricted","background"]]) {
+  await reviewAssetContent({assetType:"one_pager",sources,proposalSourceIds,document:doc.evidenceDocument,markdown:doc.markdown},{generateObject:async req=>{
+   const body = req.messages[0]!.content;
+   expect(body).not.toMatch(/PRIVATE|RESTRICTED|INTAKE/u);
+   expect(JSON.parse(body).proposalEvidence).toEqual(proposalSourceIds ? [{id:"service",label:"Provider",content:selected.content}] : undefined);
+   return {object:req.validate({blocks:[{index:0,kind:"none",issue:null}],documentFindings:[],requiredInputs:[]})};
+  }});
+ }
+});

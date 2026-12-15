@@ -6,6 +6,20 @@
 			"changes": [
 				{
 					"kind": "fixed",
+					"summary": "Review proposal premises against explicitly selected research excerpts",
+					"symbols": [
+						"ASSET_CONTENT_POLICY",
+						"reviewAssetContent"
+					]
+				}
+			],
+			"date": "2026-12-15",
+			"version": "0.22.12"
+		},
+		{
+			"changes": [
+				{
+					"kind": "fixed",
 					"summary": "Keep corroborating recipient evidence available when reviewing a proposed client activity",
 					"symbols": [
 						"reviewOpportunityApplication"
