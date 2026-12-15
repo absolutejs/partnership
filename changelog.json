@@ -6,6 +6,21 @@
 			"changes": [
 				{
 					"kind": "fixed",
+					"summary": "Separate later contact validation from sponsor fit and recognize documented event sampling",
+					"symbols": [
+						"PartnerEligibilityInput",
+						"partnerEligibilityDecision",
+						"assessPartnerEligibility"
+					]
+				}
+			],
+			"date": "2026-12-15",
+			"version": "0.22.10"
+		},
+		{
+			"changes": [
+				{
+					"kind": "fixed",
 					"summary": "Require a distinct eligibility review and cited sponsorship activity for sponsor searches",
 					"symbols": [
 						"assessPartnerEligibility",

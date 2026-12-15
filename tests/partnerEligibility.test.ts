@@ -125,3 +125,20 @@ test("sponsor eligibility needs both a supported review and a real cited activit
   }});
   expect(result.accepted).toBe(false);
 });
+
+test("a later contact check allows documented event sampling, never an unsupported product promotion or closed application",async()=>{
+  const { assessPartnerEligibility } = await import("../src/partnerEligibility");
+  const activity = {url:"https://brand.example/events",quote:"We handed out free beverages at the food festival."};
+  const request = {...input,candidate:{name:"Brand"},contactReviewFollows:true,currentRequest:"Beverage sponsors with a contact",sponsorReview:true,sources:[activity]};
+  const verdict = {...assessment,evidence:[activity],sponsorEligibility:"supported" as const};
+  const result = await assessPartnerEligibility(request,{generateObject:async req=>{
+    expect(JSON.parse(req.messages[0]!.content).contactReviewFollows).toBe(true);
+    expect(req.systemPrompt).toContain("independently find and validate");
+    expect(req.systemPrompt).toContain("require evidence they are open");
+    return {object:req.validate(verdict)};
+  }});
+  expect(result.accepted).toBe(true);
+  expect(partnerEligibilityDecision(request,{...verdict,sponsorEligibility:"contradicted"}).accepted).toBe(false);
+  const generic = {...activity,quote:"We gave away free beverages in store."};
+  expect(partnerEligibilityDecision({...request,sources:[generic]},{...verdict,evidence:[generic]}).accepted).toBe(false);
+});
