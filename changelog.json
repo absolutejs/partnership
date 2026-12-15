@@ -5,6 +5,19 @@
 		{
 			"changes": [
 				{
+					"kind": "changed",
+					"summary": "Distinguish missing sender contribution from missing partner evidence in client outcome comparisons",
+					"symbols": [
+						"compareClientOutcomes"
+					]
+				}
+			],
+			"date": "2026-12-15",
+			"version": "0.22.14"
+		},
+		{
+			"changes": [
+				{
 					"kind": "added",
 					"summary": "Compare measurable client decisions and identify material priority choices before preparing an offer",
 					"symbols": [

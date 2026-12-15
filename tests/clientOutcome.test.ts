@@ -13,5 +13,7 @@ test("choose one supported contribution and allow a meaningful preference to bre
  expect(await run([{...first, priority:"secondary"}, second])).toEqual({status:"selected",outcome:second});
  expect(await run([{...first, contribution:"incidental"}, second])).toEqual({status:"selected",outcome:second});
  expect((await run([{...first, contribution:"incidental"}, {...second,evidence:"unsupported"}], first.metric)).status).toBe("missing");
+ expect(await run([{...first, contribution:"incidental"}, {...second,evidence:"unsupported"}])).toMatchObject({status:"missing",gap:"contribution"});
+ expect(await run([{...first, evidence:"unsupported"}, {...second,evidence:"unsupported"}])).toMatchObject({status:"missing",gap:"evidence"});
  await expect(run([first])).rejects.toThrow();
 });
