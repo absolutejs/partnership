@@ -71,3 +71,19 @@ test("reject stale role attribution before calling the model and retain genuine 
   expect(logs).toHaveLength(0);
   expect((await selectReviewedClientOutcome(reviewInput,ctx)).status).toBe("clarify");
 });
+
+test("opt-in repair removes unknown dependencies and checks at most one new mechanism", async () => {
+  for (const verdict of [reject, pass]) {
+    const {ctx, logs} = responses(ranked(first,first), reject, ranked(second,first), verdict);
+    const result = await selectReviewedClientOutcome({...reviewInput, repairEvidenceGap:true},ctx);
+    expect(result.status).toBe(verdict === pass ? "selected" : "missing");
+    expect(logs).toHaveLength(4);
+    expect(logs[2]?.rejected).toMatchObject([{question:reject.question}]);
+    expect(logs[1]?.recipient).toEqual(logs[3]?.recipient);
+    expect(logs[1]?.sender).toEqual(logs[3]?.sender);
+  }
+  const same = responses(ranked(first,first), reject, ranked(first,first));
+  expect(await selectReviewedClientOutcome({...reviewInput,repairEvidenceGap:true},same.ctx)).toMatchObject(reject);
+  const fixed = responses(ranked(first,second), reject);
+  expect(await selectReviewedClientOutcome({...reviewInput,repairEvidenceGap:true,preference:first.metric},fixed.ctx)).toMatchObject(reject);
+});

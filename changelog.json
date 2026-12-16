@@ -5,6 +5,19 @@
 		{
 			"changes": [
 				{
+					"kind": "changed",
+					"summary": "Allow one independently reviewed replacement after all client decisions depend on missing evidence",
+					"symbols": [
+						"selectReviewedClientOutcome"
+					]
+				}
+			],
+			"date": "2026-12-16",
+			"version": "0.24.1"
+		},
+		{
+			"changes": [
+				{
 					"kind": "added",
 					"summary": "Restore verified mixed-case brand spelling in outreach prose while preserving contact addresses and links",
 					"symbols": [
