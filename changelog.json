@@ -6,6 +6,19 @@
 			"changes": [
 				{
 					"kind": "changed",
+					"summary": "Optionally rejoin exact title-case splits of a verified mixed-case name in entity-specific prose",
+					"symbols": [
+						"restoreBrandCasing"
+					]
+				}
+			],
+			"date": "2026-12-16",
+			"version": "0.24.2"
+		},
+		{
+			"changes": [
+				{
+					"kind": "changed",
 					"summary": "Allow one independently reviewed replacement after all client decisions depend on missing evidence",
 					"symbols": [
 						"selectReviewedClientOutcome"

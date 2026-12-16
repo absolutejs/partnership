@@ -34,12 +34,17 @@ export function recipientTerminologyIssues(
 
 /** Restore a verified mixed-case brand in prose, without changing addresses,
  * URLs, code identifiers, abbreviations or ordinary title-cased words. */
-export function restoreBrandCasing(text: string, officialName?: string): string {
+export function restoreBrandCasing(text: string, officialName?: string, options?: { joinTitleCaseWords?: boolean }): string {
   const name = officialName?.trim();
   if (!name || !/\p{Ll}\p{Lu}/u.test(name) || !/^[\p{L}\p{N}]+$/u.test(name)) return text;
-  const token = new RegExp(`(?<![\\p{L}\\p{N}_@./#-])${RegExp.escape(name)}(?![\\p{L}\\p{N}_@/-]|\\.[\\p{L}\\p{N}])`, "giu");
+  // Only join the exact title-cased split of the verified name when the
+  // caller knows the passage is about that entity. Leave ordinary prose alone.
+  const split = options?.joinTitleCaseWords ? name.replace(/(\p{Ll})(\p{Lu})/gu, "$1 $2") : name;
+  const pattern = split === name ? RegExp.escape(name) : `(?:${RegExp.escape(name)}|${RegExp.escape(split)})`;
+  const token = new RegExp(`(?<![\\p{L}\\p{N}_@./#-])${pattern}(?![\\p{L}\\p{N}_@/-]|\\.[\\p{L}\\p{N}])`, "giu");
 
   return text.replace(token, (word: string, offset: number) => {
+    if (word.includes(" ") && word !== split) return word;
     const start = text.lastIndexOf(" ", offset - 1) + 1;
     const prefix = text.slice(start, offset).split(/\s/u).pop() ?? "";
     if (/[:=?&%`]/u.test(prefix) || word === word.toUpperCase()) return word;

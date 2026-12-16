@@ -12,3 +12,10 @@ test("preserve identifiers, addresses, links and ambiguous words", () => {
   for (const name of ["Us", "US", "It", "Field Note", "a+B", undefined])
     expect(restoreBrandCasing("It helps us work on a field note.", name)).toBe("It helps us work on a field note.");
 });
+
+test("opt in to joining the exact verified title-case split in entity-specific prose", () => {
+  const input = "Field Note’s app. field note, Field note, FIELD NOTE, @Field Note, Field Note.org, https://a/Field Note, Field Notes";
+  expect(restoreBrandCasing(input, "FieldNote")).toBe(input);
+  expect(restoreBrandCasing(input, "FieldNote", {joinTitleCaseWords:true})).toBe(input.replace("Field Note’s","FieldNote’s"));
+  expect(restoreBrandCasing("North Star Lab", "NorthStarLab", {joinTitleCaseWords:true})).toBe("NorthStarLab");
+});
