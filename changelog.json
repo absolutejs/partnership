@@ -5,6 +5,20 @@
 		{
 			"changes": [
 				{
+					"kind": "changed",
+					"summary": "Retain the original proposed setting when reviewing a client decision against matching source passages",
+					"symbols": [
+						"selectReviewedClientOutcome",
+						"reviewOpportunityApplication"
+					]
+				}
+			],
+			"date": "2026-12-16",
+			"version": "0.23.1"
+		},
+		{
+			"changes": [
+				{
 					"kind": "added",
 					"summary": "Keep verified contributions through client outcome selection and independently review compatible alternatives",
 					"symbols": [

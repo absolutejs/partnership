@@ -41,6 +41,10 @@ test("preserve the specific reviewed pairing and review a compatible alternative
   expect(logs.slice(1).map(row=>row.proposal.kpi)).toEqual([first.metric,second.metric]);
   expect(logs[1]?.contribution.withoutSender).toBe(first.withoutSender);
   expect(logs[1]?.recipient).toEqual(logs[2]?.recipient);
+  for (const review of logs.slice(1)) {
+    expect(review.startingProposal).toEqual({ idea: plan.idea, recipientAction: application.recipientAction, senderCapability: application.senderCapability });
+    expect(review.startingProposal).not.toHaveProperty("application");
+  }
 });
 test("never switch an explicit metric or rescue from unsupported, irrelevant or duplicate options", async () => {
   for(const [options, preference] of [

@@ -46,3 +46,13 @@ test("a published method can support an independent exercise without implying ac
   const missing = { status: "missing", question: "Who teaches the workshop?" };
   expect(await reviewOpportunityApplication({ ...proposal, idea: "Join an existing workshop." }, review(missing))).toEqual(missing);
 });
+
+test("an unrelated proposed setting cannot supply a missing passage", async () => {
+  const ctx: PartnershipContext = { async generateObject(req) {
+    expect(JSON.parse(req.messages[0]!.content)).not.toHaveProperty("startingProposal");
+    expect(req.messages[0]!.content).not.toContain("invented event");
+    return { object: req.validate({ status: "missing", question: "Which activity?" }) };
+  }};
+  const startingProposal = { idea: "invented event", recipientAction: "unverified", senderCapability: plan.senderEvidence.quote };
+  expect((await reviewOpportunityApplication(plan,ctx,undefined,{startingProposal,withoutSender:"No spare"})).status).toBe("missing");
+});

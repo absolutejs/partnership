@@ -104,7 +104,10 @@ export async function selectReviewedClientOutcome(input: OutcomeInput & { applic
     const key = JSON.stringify([proposal.idea, proposal.kpi, proposal.mechanism]);
     if (seen.has(key)) continue;
     seen.add(key);
-    const review = await reviewOpportunityApplication(proposal, ctx, recipientSupport, { preference: input.preference, withoutSender: outcome.withoutSender });
+    const review = await reviewOpportunityApplication(proposal, ctx, recipientSupport, {
+      preference: input.preference, withoutSender: outcome.withoutSender,
+      startingProposal: { idea: plan.idea, recipientAction: application.recipientAction, senderCapability: application.senderCapability },
+    });
     if (review.status === "missing") {
       if (seen.size === 1) question = review.question;
       continue;
