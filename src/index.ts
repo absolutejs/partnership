@@ -165,7 +165,7 @@ export { transformOutreach, type OutreachChannel, type OutreachTransformInput, t
 export { prepareOutreachOpportunity, type OutreachDecision, type OutreachResearchAttempt, type OutreachResearchRoute } from "./prepareOutreachOpportunity";
 export { assessCommercialOpportunity, type CommercialOpportunity, type OutreachEvidence } from "./commercialOutreach";
 export { claimsMeasureSettlesDecision, writeCommercialOutreach } from "./commercialOutreach";
-export { recipientTerminologyIssues } from "./recipientTerminology";
+export { recipientTerminologyIssues, restoreBrandCasing } from "./recipientTerminology";
 export { senderSignalCapabilityIssue } from "./senderSignalCapability";
 export { reviewOpportunityApplication } from "./opportunityApplication";
 export {

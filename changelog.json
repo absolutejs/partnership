@@ -5,6 +5,19 @@
 		{
 			"changes": [
 				{
+					"kind": "added",
+					"summary": "Restore verified mixed-case brand spelling in outreach prose while preserving contact addresses and links",
+					"symbols": [
+						"restoreBrandCasing"
+					]
+				}
+			],
+			"date": "2026-12-16",
+			"version": "0.24.0"
+		},
+		{
+			"changes": [
+				{
 					"kind": "changed",
 					"summary": "Retain the original proposed setting when reviewing a client decision against matching source passages",
 					"symbols": [

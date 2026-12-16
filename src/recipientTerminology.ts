@@ -31,3 +31,19 @@ export function recipientTerminologyIssues(
   }
   return [...issues];
 }
+
+/** Restore a verified mixed-case brand in prose, without changing addresses,
+ * URLs, code identifiers, abbreviations or ordinary title-cased words. */
+export function restoreBrandCasing(text: string, officialName?: string): string {
+  const name = officialName?.trim();
+  if (!name || !/\p{Ll}\p{Lu}/u.test(name) || !/^[\p{L}\p{N}]+$/u.test(name)) return text;
+  const token = new RegExp(`(?<![\\p{L}\\p{N}_@./#-])${RegExp.escape(name)}(?![\\p{L}\\p{N}_@/-]|\\.[\\p{L}\\p{N}])`, "giu");
+
+  return text.replace(token, (word: string, offset: number) => {
+    const start = text.lastIndexOf(" ", offset - 1) + 1;
+    const prefix = text.slice(start, offset).split(/\s/u).pop() ?? "";
+    if (/[:=?&%`]/u.test(prefix) || word === word.toUpperCase()) return word;
+
+    return name;
+  });
+}
