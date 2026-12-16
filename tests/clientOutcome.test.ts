@@ -136,3 +136,38 @@ test("bind outcome ranking and review to the host's entire recipient records bef
   expect(logs[1]?.recipient.R2).toBe("We teach operators how to measure downtime.");
   expect(logs[1]?.recipient.R3).toBe(support.quote);
 });
+
+const contrast = {
+  recipientInput: "Damaged loom", senderOutput: "Replacement part",
+  baselineAction: "Wait for a repair", changedAction: "Fit the spare",
+  partnerRole: "changes_task", senderRole: "changes_decision",
+} as const;
+const check = { partnerChangesTask: true, senderChangesDecision: true };
+const checked = { ...pass, decisionCheck: check };
+const strictInput = { ...reviewInput, requireDecisionTest: true };
+test("an optional decision test rejects a demonstration, context alone and an unchanged decision", async () => {
+  for (const decisionTest of [
+    {...contrast, senderRole:"demonstration_only" as const}, {...contrast,partnerRole:"context_only" as const},
+    {...contrast, changedAction: "Wait for a repair!"}, {...contrast, senderOutput: contrast.recipientInput},
+  ]) {
+    const weak = ranked({...first,decisionTest},{...second,decisionTest});
+    const {ctx,logs} = responses(weak,weak);
+    expect(await selectReviewedClientOutcome(strictInput,ctx)).toMatchObject({status:"missing",gap:"contribution"});
+    expect(logs).toHaveLength(2);
+    expect(logs[1]?.rejected[0].decisionTest).toEqual(decisionTest);
+    const fixed = responses(weak);
+    expect((await selectReviewedClientOutcome({...strictInput, preference:first.metric},fixed.ctx)).status).toBe("missing");
+  }
+});
+test("both roles require a positive independent verdict, including after a repair", async () => {
+  const best = ranked({...first,decisionTest:contrast},{...second,priority:"irrelevant",decisionTest:contrast});
+  for (const answer of [pass, {...pass,decisionCheck:{...check,partnerChangesTask:false}}, {...pass,decisionCheck:{...check,senderChangesDecision:false}}]) {
+    const {ctx,logs}=responses(best,answer);
+    expect((await selectReviewedClientOutcome(strictInput,ctx)).status).toBe("missing");
+    expect(logs[1]?.contribution.decisionTest).toEqual(contrast);
+  }
+  const weak = {...first,decisionTest:{...contrast,partnerRole:"context_only"}};
+  const {ctx,logs}=responses(ranked(weak,weak),best,checked);
+  expect(await selectReviewedClientOutcome(strictInput,ctx)).toMatchObject({status:"selected",outcome:{decisionTest:contrast}});
+  expect(logs).toHaveLength(3);
+});

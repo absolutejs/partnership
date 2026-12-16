@@ -6,6 +6,22 @@
 			"changes": [
 				{
 					"kind": "added",
+					"summary": "Require an optional before and after decision test for both parties and independently check their contributions during reviewed selection",
+					"symbols": [
+						"selectReviewedClientOutcome",
+						"compareClientOutcomes",
+						"reviewOpportunityApplication",
+						"ClientOutcome"
+					]
+				}
+			],
+			"date": "2026-12-16",
+			"version": "0.29.0"
+		},
+		{
+			"changes": [
+				{
+					"kind": "added",
 					"summary": "Bind outcome ranking to complete verified recipient records and distinguish proposed client decisions from existing operations.",
 					"symbols": [
 						"compareClientOutcomes",

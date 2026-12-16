@@ -32,9 +32,22 @@ const Comparison = z.object({
   candidates: z.array(Candidate).min(2).max(3),
   unresolvedPreference: z.boolean(),
 });
-const WithResource = Comparison.extend({ candidates: z.array(Candidate.extend({ resource: Resource })).min(2).max(3) });
+const DecisionTest = z.object({
+  recipientInput: Field, senderOutput: Field, baselineAction: Field, changedAction: Field,
+  partnerRole: z.enum(["changes_task", "context_only"]),
+  senderRole: z.enum(["changes_decision", "demonstration_only"]),
+});
+const decisionPolicy = `For each decisionTest, start with the client's baselineAction without the sender. Identify the recipientInput from the attributed work and the distinct senderOutput the offer can actually supply. Give a changedAction the client could take when that output changes their judgment. Try a second decision with a different mechanism. Removing the partner must change the task. A name, an introduction or historical figures used only for context mean context_only. Repeating a total the client already has, changing a number by hand or showing the same calculation on screen means demonstration_only. If either fails, classify honestly and mark incidental. Use short phrases. Keep hypothetical sample inputs separate from live fields, access and claims about existing operations.`;
+const normalizeAction = (value: string) => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+function changesDecision(item: ClientOutcome) {
+  const test = item.decisionTest;
+  if (!test || test.partnerRole !== "changes_task" || test.senderRole !== "changes_decision") return false;
+  const before = normalizeAction(test.baselineAction);
+  const after = normalizeAction(test.changedAction);
+  return Boolean(before && after && before !== after && normalizeAction(test.recipientInput) !== normalizeAction(test.senderOutput));
+}
 export type ClientResource = z.infer<typeof Resource>;
-export type ClientOutcome = z.infer<typeof Candidate> & { resource?: ClientResource };
+export type ClientOutcome = z.infer<typeof Candidate> & { resource?: ClientResource; decisionTest?: z.infer<typeof DecisionTest> };
 
 /** Structural preflight only. A cited passage must still pass independent review. */
 export function clientResourceIssue(resource: ClientResource, sender: string) {
@@ -62,6 +75,8 @@ type OutcomeInput = {
   verifiedRecipientSources?: ReadonlyMap<string, string>;
   /** Collect resource requirements during ranking, before asset generation. */
   planResource?: boolean;
+  /** Require both parties to change the task and independently check the decision in reviewed selection. */
+  requireDecisionTest?: boolean;
   plan: CommercialOpportunity;
   recipientSupport?: CommercialOpportunity["recipientEvidence"];
   preference?: string;
@@ -76,7 +91,10 @@ async function rankOutcomes(input: OutcomeInput, ctx: PartnershipContext, anchor
     item => !item || (item.source.trim() && item.quote.trim() && input.verifiedRecipientSources?.get(item.source) === item.quote),
   )) return { status: "missing", gap: "evidence", question: "Which complete recipient passages support this activity?" };
   const preference = input.preference?.trim();
-  const schema = input.planResource ? WithResource : Comparison;
+  const choice = input.planResource ? Candidate.extend({ resource: Resource }) : Candidate;
+  const schema = Comparison.extend({
+    candidates: z.array(input.requireDecisionTest ? choice.extend({ decisionTest: DecisionTest }) : choice).min(2).max(3),
+  });
   const { object } = await ctx.generateObject<{ candidates: ClientOutcome[]; unresolvedPreference: boolean }>({
     feature: "outreachOpportunity", model: ctx.model ?? STANDARD_MODEL, maxTokens: 2200,
     toolName: "compare_client_outcomes", toolDescription: "Compare distinct ways a partner's client could use the documented offer.",
@@ -87,7 +105,7 @@ When the recipient produces a documented output for a client, start with that ou
 Choose one measurable client outcome per idea. Give its short, plain metric name. Describe the client's own input, the precise contribution each party could make, the action the client takes using that contribution, the measurement (unit and source), and what decision changes. Explain what becomes impossible or materially harder without this sender. If removing the sender leaves the same task or only removes a generic demonstration, mark incidental. Reject unavailable data, invented software fields and any activity requiring unverified delivery. Mark unsupported even when plausible. Distinguish goals from measurements and avoid promises. A proposed use of documented work is permitted. Conditions for participation are allowed. Prefer a specific opportunity to a broad category match.
 Before rejecting all options, try a prospective exercise where a willing client uses the documented offer in their own work. Ask what they would check, change or decide upon seeing its output. Eligibility can require existing access or agreement to participate. Do not invent a free trial, import method, integration, named field, reporting frequency, onboarding service or new capability. For a prospective test, a client may use their own records to document a decision before and after using an offer. An exercise that simply audits yesterday’s figures without using the offer remains incidental. If the member proposes a delivery format, use it only as a proposed condition.
 Mark primary for the strongest supported priority, secondary for alternatives, irrelevant for incompatible ideas. If a preference is supplied, ideas that fail it are irrelevant. If no option works, mark all ineligible honestly. unresolvedPreference is true ONLY when two viable outcomes need materially different work and only the member knows which they can prioritize. If one clear choice exists, infer it. Never ask for public research, evidence you can retrieve, or editorial decisions.
-${input.policy ?? ""}${input.planResource ? "\n" + resourcePolicy : ""}`,
+${input.requireDecisionTest ? decisionPolicy : ""}\n${input.policy ?? ""}${input.planResource ? "\n" + resourcePolicy : ""}`,
     messages: [{ role: "user", content: JSON.stringify({
       ...(anchor ? { reviewedPair: { recipientAction: anchor.recipientAction, senderCapability: anchor.senderCapability, application: anchor.application }, rejected } : {}),
       sender: plan.senderEvidence.quote, recipient: [plan.recipientEvidence.quote, recipientSupport?.quote].filter(Boolean),
@@ -96,11 +114,23 @@ ${input.policy ?? ""}${input.planResource ? "\n" + resourcePolicy : ""}`,
   });
   const exact = object.candidates.filter(item => item.metric.toLowerCase() === preference?.toLowerCase());
   const pool = anchor && exact.length ? exact : object.candidates;
+  const failedDecision = (item: ClientOutcome) => input.requireDecisionTest && !changesDecision(item);
   const viable = pool.filter(item => item.evidence === "documented" &&
-    item.contribution === "necessary" && item.priority !== "irrelevant" &&
+    item.contribution === "necessary" && !failedDecision(item) && item.priority !== "irrelevant" &&
     (!input.planResource || (item.resource && !clientResourceIssue(item.resource, plan.senderEvidence.quote))));
   const primary = viable.filter(item => item.priority === "primary");
   const best = viable.find(item => item.metric.toLowerCase() === preference?.toLowerCase()) ?? primary[0] ?? viable[0];
+  if (!best && input.requireDecisionTest) {
+    const weak = pool.filter(item => item.evidence === "documented" && item.priority !== "irrelevant" &&
+      (failedDecision(item) || item.contribution === "incidental"));
+    if (weak.length) {
+      if (anchor && !rejected && !preference) return rankOutcomes(input, ctx, anchor, weak.map(({ senderAction, clientAction, withoutSender, decisionTest }) => ({
+        senderAction, clientAction, withoutSender, decisionTest,
+        question: "Replace the mechanism. Which decision changes using a distinct sender output and the recipient's actual work?",
+      })));
+      return { status: "missing", gap: "contribution", question: "What could you provide that would change the client's decision?" };
+    }
+  }
   if (!best && anchor && input.planResource && !rejected && !preference) {
     const failures = pool.flatMap(({ resource, senderAction, clientAction, withoutSender }) => {
       const issue = resource && clientResourceIssue(resource, plan.senderEvidence.quote);
@@ -161,7 +191,7 @@ export async function selectReviewedClientOutcome(input: OutcomeInput & { applic
     if (seen.has(key)) continue;
     seen.add(key);
     const review = await reviewOpportunityApplication(proposal, ctx, recipientSupport, {
-      preference: input.preference, withoutSender: outcome.withoutSender, resource: outcome.resource,
+      preference: input.preference, withoutSender: outcome.withoutSender, resource: outcome.resource, decisionTest: outcome.decisionTest,
       startingProposal: { idea: plan.idea, recipientAction: application.recipientAction, senderCapability: application.senderCapability },
     });
     if (review.status === "missing") {
