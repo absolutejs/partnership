@@ -120,3 +120,32 @@ test("proposal review sees only explicitly selected, unrestricted research excer
   }});
  }
 });
+
+import {compactReviewTokens,indexReviewEvidence} from "../src/assetContentReview";
+test("short reviews opt in without truncating larger jobs or dropping indexed checks",async()=>{
+  const blocks=Array.from({length:8},(_,i)=>({kind:"proposal",text:"Inspect part "+i}));
+  const doc=renderAssetEvidencePlan(sources,{sections:[{heading:"Offer",blocks}],missingInputs:[]});
+  for(const compactReview of [true,false]){
+    const checked=await reviewAssetContent({...input,compactReview,markdown:doc.markdown,document:doc.evidenceDocument},{generateObject:async req=>{
+      expect(req.maxTokens).toBe(compactReview?1280:4000);
+      const good=blocks.map((_,index)=>({index,kind:"none",issue:null}));
+      const wrap=(blocks:unknown[])=>({blocks,documentFindings:[],requiredInputs:[]});
+      for(const invalid of [good.slice(1),[good[1],...good.slice(1)],[{index:0,kind:"none",issue:"Check access"},...good.slice(1)]])
+        expect(()=>req.validate(wrap(invalid))).toThrow();
+      const answer=wrap([{index:0,kind:"factual",issue:"Missing access"},...good.slice(1)]);
+      return {object:req.validate({...answer,documentFindings:[{kind:"purpose",issue:"No decision"}],requiredInputs:["Confirm access"]})};
+    }});
+    expect(assetContentIssues(checked)).toEqual(["Missing access","No decision","Confirm access"]);
+  }
+  expect(compactReviewTokens("claims",blocks.map(b=>b.text))).toBe(1536);
+  expect(compactReviewTokens("claims",["short"])).toBe(1024);
+  for(const lines of [[],[" "],["a".repeat(501)],Array(10).fill("short")])
+    expect(compactReviewTokens("claims",lines)).toBeUndefined();
+});
+test("evidence indices preserve the precise citation scope even for identical excerpts",()=>{
+  const first={sourceId:"a",sourceExcerpt:"Q",sourceContext:"2023"};
+  const groups=[[first,{...first,sourceId:"b"}],[],[{...first,sourceContext:"2025"},{...first}]];
+  const {evidence,references}=indexReviewEvidence(groups);
+  expect(evidence.length).toBe(3);
+  expect(references.map(group=>group.map(i=>evidence[i]))).toEqual(groups);
+});

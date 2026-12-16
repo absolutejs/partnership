@@ -37,7 +37,32 @@ const ReviewResponseSchema = ReviewSchema.omit({ blocks: true, documentIssues: t
   blocks: z.array(z.object({ index: z.number().int().min(0), kind: z.enum(["none", ...FindingKind.options]), issue: Message.nullable() }).strict()),
   documentFindings: z.array(z.object({ kind: FindingKind, issue: Message }).strict()).max(10),
 }).strict();
+/** Opt-in limits for short structured reviews. Longer or larger sets keep
+ * their existing allocation. Validation still requires a verdict per item. */
+export function compactReviewTokens(kind: "claims" | "document", lines: readonly string[]) {
+  if (!lines.length || lines.length > 9 || lines.some(line => !line.trim() || line.length > 500)) return undefined;
+  return kind === "claims" ? Math.max(1024, lines.length * 192) : 1280;
+}
+
+/** Share identical evidence across lines without broadening the evidence
+ * available to any one line. Inputs are JSON records in the provider payload. */
+export function indexReviewEvidence<T extends {sourceId: string; sourceExcerpt: string}>(groups: readonly (readonly T[])[]) {
+  const evidence: T[] = [];
+  const positions = new Map<string, number>();
+  const references = groups.map(group => group.map(item => {
+    const key = JSON.stringify(item);
+    const prior = positions.get(key);
+    if (prior !== undefined) return prior;
+    const index = evidence.push(item) - 1;
+    positions.set(key, index);
+    return index;
+  }));
+  return { evidence, references };
+}
+
 export const reviewAssetContent = async (input: {
+  /** Opt in for short documents. Does not skip checks or change the verdict schema. */
+  compactReview?: boolean;
   assetType: AssetFormatType;
   instructions?: string;
   /** Exact, host-selected research excerpts for checking factual premises of proposals.
@@ -63,9 +88,10 @@ export const reviewAssetContent = async (input: {
       source.evidenceSelection === undefined && source.content.length <= 6000)
       .slice(0, 6).map(({ id, label, content }) => ({ id, label, content }))
     : [];
+  const compact = input.compactReview && compactReviewTokens("document", blocks.map(block => block.text));
   const { object } = await ctx.generateObject({
-    feature: "assetContentReview", model: ctx.model ?? STANDARD_MODEL, maxTokens: 4000,
-    schema: z.toJSONSchema(ReviewResponseSchema), systemPrompt: ASSET_CONTENT_POLICY,
+    feature: "assetContentReview", model: ctx.model ?? STANDARD_MODEL, maxTokens: compact || 4000,
+    schema: z.toJSONSchema(ReviewResponseSchema), systemPrompt: ASSET_CONTENT_POLICY + (compact ? "\nUse one short sentence per finding. Cover each block once and check the whole document. Keep every blocking finding. Avoid repeating the same issue in suggestions." : ""),
     messages: [{role:"user",content:JSON.stringify({...(proposalEvidence.length ? { proposalEvidence } : {}),assetType:input.assetType,revisionInstructions:input.instructions,format:{purpose:"purpose" in format ? format.purpose : undefined,mode:ASSET_FORMATS[input.assetType].mode,permittedHeadings:ASSET_FORMATS[input.assetType].headings},suppliedFacts:input.sources.filter(source=>source.kind === "operator" && source.content.length <= 6000).map(source=>({label:source.label,content:source.content})),blocks,document:presentAssetEvidenceDocument(input.sources,input.markdown,input.document,{assetType:input.assetType}).markdown})}],
     toolName:"review_asset_content",toolDescription:"Review document purpose, section relevance and required inputs before readiness.",
     validate: raw => {
