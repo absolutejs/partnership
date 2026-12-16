@@ -115,3 +115,24 @@ test("repair structural failure once, never widen a requested metric", async()=>
   expect((await selectReviewedClientOutcome({...withResource,preference:first.metric},exact.ctx)).status).toBe("missing");
   expect(exact.logs).toHaveLength(1);
 });
+
+test("bind outcome ranking and review to the host's entire recipient records before any provider call", async () => {
+  const passage = {source:"R",quote:"We repair looms. We teach operators how to measure downtime."};
+  const support = {source:"activity",quote:"Studios attend a maintenance clinic."};
+  const verifiedRecipientSources = new Map([[passage.source,passage.quote],[support.source,support.quote]]);
+  const scoped = {...reviewInput, verifiedRecipientSources, plan:{...plan,recipientEvidence:passage},recipientSupport:support};
+  for (const change of [
+    {plan}, {verifiedRecipientSources:new Map()}, {recipientSupport:{...support,quote:"a maintenance clinic."}},
+    {plan:{...scoped.plan,recipientEvidence:{...passage,source:"another owner"}}},
+  ]) {
+    const {ctx,logs}=responses();
+    expect((await selectReviewedClientOutcome({...scoped,...change},ctx)).status).toBe("missing");
+    expect((await compareClientOutcomes({...scoped,...change},ctx)).status).toBe("missing");
+    expect(logs).toHaveLength(0);
+  }
+  const {ctx,logs}=responses(ranked(first,second),pass);
+  expect((await selectReviewedClientOutcome(scoped,ctx)).status).toBe("selected");
+  expect(logs[0]?.recipient).toEqual([passage.quote,support.quote]);
+  expect(logs[1]?.recipient.R2).toBe("We teach operators how to measure downtime.");
+  expect(logs[1]?.recipient.R3).toBe(support.quote);
+});
