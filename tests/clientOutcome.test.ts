@@ -220,3 +220,48 @@ test("return a contribution gap after both kinds of repair without a third retry
   expect(await selectReviewedClientOutcome({...strictInput,repairEvidenceGap:true},ctx)).toMatchObject({status:"missing",gap:"contribution"});
   expect(logs).toHaveLength(4);
 });
+
+const anchored = { ...strictInput, preserveReviewedObjective: true };
+const implementation = { ...first, decisionTest: contrast };
+const aligned = { sameDecision: true, sameMeasure: true, sameSenderOutput: true };
+const confirmed = { ...checked, objectiveCheck: aligned };
+test("one equivalent implementation can pass with both independent checks", async () => {
+  const {ctx,logs} = responses(ranked(implementation),confirmed);
+  const result = await selectReviewedClientOutcome(anchored,ctx);
+  expect(result).toMatchObject({status:"selected",plan:{kpi:"Hours offline"}});
+  expect(logs[1]?.objective).toEqual({idea:plan.idea,kpi:"Delay",mechanism:plan.mechanism});
+  expect(logs[1]?.objective).not.toHaveProperty("application");
+  expect(logs).toHaveLength(2);
+});
+test("a supported label cannot silently change the reviewed objective or bypass role checks", async () => {
+  for (const answer of [
+    checked, {...confirmed,objectiveCheck:{sameDecision:true}}, {...confirmed,decisionCheck:undefined},
+    ...Object.keys(aligned).map(key=>({...confirmed,objectiveCheck:{...aligned,[key]:false}})),
+  ]) {
+    const {ctx} = responses(ranked({...implementation,metric:plan.kpi}),answer);
+    expect(await selectReviewedClientOutcome(anchored,ctx)).toMatchObject({status:"missing",gap:"evidence"});
+  }
+});
+test("repair sees the rejected proxy and gets a fresh check against the original objective",async()=>{
+  const wrong = {...implementation,measure:"Parts ordered",decision:"Order more parts"};
+  const drift = {...confirmed,objectiveCheck:{...aligned,sameMeasure:false}};
+  for (const answer of [confirmed,drift]) {
+    const {ctx,logs} = responses(ranked(wrong),drift,ranked(implementation),answer);
+    const result = await selectReviewedClientOutcome({...anchored,repairEvidenceGap:true},ctx);
+    expect(result.status).toBe(answer===confirmed?"selected":"missing");
+    expect(logs[2]?.rejected[0]).toMatchObject({measure:wrong.measure,decision:wrong.decision});
+    expect(logs[2]?.rejected[0].question).toContain("measurement");
+    expect(logs[3]?.objective).toEqual(logs[1]?.objective);
+    expect(logs).toHaveLength(4);
+  }
+});
+test("a member-selected alternative must pass its own independent contribution review", async()=>{
+  for (const answer of [checked,reject]) {
+    const {ctx,logs}=responses(ranked(implementation,{...second,decisionTest:contrast}),answer);
+    const result=await selectReviewedClientOutcome({...anchored,preference:second.metric},ctx);
+    expect(result.status).toBe(answer===checked?"selected":"missing");
+    expect(logs[1]?.proposal.kpi).toBe(second.metric);
+    expect(logs[1]?.objective).toBeUndefined();
+    expect(logs[1]?.contribution.preference).toBe(second.metric);
+  }
+});

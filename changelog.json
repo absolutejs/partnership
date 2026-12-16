@@ -5,6 +5,20 @@
 		{
 			"changes": [
 				{
+					"kind": "added",
+					"summary": "Allow reviewed selection to preserve the client decision, measurement and sender output across ranking and repair",
+					"symbols": [
+						"selectReviewedClientOutcome",
+						"reviewOpportunityApplication"
+					]
+				}
+			],
+			"date": "2026-12-16",
+			"version": "0.30.0"
+		},
+		{
+			"changes": [
+				{
 					"kind": "fixed",
 					"summary": "Preserve member choices and the relevant review question when a replacement decision fails",
 					"symbols": [
