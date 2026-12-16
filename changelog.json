@@ -6,6 +6,19 @@
 			"changes": [
 				{
 					"kind": "added",
+					"summary": "Locate unsupported participation boundaries and identify removable trailing exclusions in proposed actions",
+					"symbols": [
+						"unsupportedParticipationExclusion"
+					]
+				}
+			],
+			"date": "2026-12-16",
+			"version": "0.32.0"
+		},
+		{
+			"changes": [
+				{
+					"kind": "added",
 					"summary": "Distinguish missing sender capabilities and carry audience and next action through resource selection",
 					"symbols": [
 						"selectReviewedClientOutcome",
