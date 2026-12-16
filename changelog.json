@@ -6,6 +6,23 @@
 			"changes": [
 				{
 					"kind": "added",
+					"summary": "Opt into resource planning and preflight checks on client outcomes before independent review.",
+					"symbols": [
+						"clientResourceIssue",
+						"ClientResource",
+						"ClientOutcome",
+						"reviewOpportunityApplication",
+						"selectReviewedClientOutcome"
+					]
+				}
+			],
+			"date": "2026-12-16",
+			"version": "0.26.0"
+		},
+		{
+			"changes": [
+				{
+					"kind": "added",
 					"summary": "Reserve preserved text when applying explicit word limits to outreach revisions",
 					"symbols": [
 						"outreachWordBudget"

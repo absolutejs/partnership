@@ -87,3 +87,31 @@ test("opt-in repair removes unknown dependencies and checks at most one new mech
   const fixed = responses(ranked(first,second), reject);
   expect(await selectReviewedClientOutcome({...reviewInput,repairEvidenceGap:true,preference:first.metric},fixed.ctx)).toMatchObject(reject);
 });
+
+const resource = {format:"example", input:"sample", accessQuote:"", available:"individual",required:"individual", measurement:"consistent", fit:"specific"} as const;
+const good = {...second, resource};
+const withResource = {...reviewInput, planResource:true};
+test("exclude infeasible resources before review, keep attribution and independently check the survivor", async()=>{
+  for(const fault of [
+    {input:"unknown"}, {input:"documented_access", format:"checklist", accessQuote:"We repair looms."},
+    {available:"aggregate"}, {measurement:"incompatible_units"}, {measurement:"invalid_timing"},
+    {measurement:"incomplete_decision"}, {fit:"interchangeable"}, {input:"own_records"},
+  ] as const) {
+    const {ctx,logs}=responses(ranked({...first,resource:{...resource,...fault}}, good),pass);
+    expect(await selectReviewedClientOutcome(withResource,ctx)).toMatchObject({status:"selected",outcome:good});
+    expect(logs).toHaveLength(2);
+    expect(logs[1]?.contribution.resource).toEqual(resource);
+  }
+  const {ctx}=responses(ranked(good,good),reject);
+  expect(await selectReviewedClientOutcome(withResource,ctx)).toMatchObject(reject);
+  await expect(selectReviewedClientOutcome(withResource,responses(ranked(first,second)).ctx)).rejects.toThrow();
+});
+test("repair structural failure once, never widen a requested metric", async()=>{
+  const bad = {...first, resource:{...resource, available:"aggregate" as const}};
+  const {ctx,logs}=responses(ranked(bad,bad),ranked(bad,bad));
+  expect((await selectReviewedClientOutcome(withResource,ctx)).status).toBe("missing");
+  expect(logs[1]?.rejected[0].question).toContain("missing_detail");
+  const exact=responses(ranked(bad,good));
+  expect((await selectReviewedClientOutcome({...withResource,preference:first.metric},exact.ctx)).status).toBe("missing");
+  expect(exact.logs).toHaveLength(1);
+});

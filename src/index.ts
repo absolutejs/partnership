@@ -195,5 +195,5 @@ export {
   type SharedOutcome,
   type SharedVerdict,
 } from "./candidateLedger";
-export { compareClientOutcomes, selectReviewedClientOutcome, type ClientOutcome } from "./clientOutcome";
+export { clientResourceIssue, type ClientResource, compareClientOutcomes, selectReviewedClientOutcome, type ClientOutcome } from "./clientOutcome";
 export { outreachWordBudget } from "./outreachWordBudget";
