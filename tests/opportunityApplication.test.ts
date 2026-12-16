@@ -31,3 +31,18 @@ test("corroboration has separate selectable recipient IDs and cannot replace a m
   expect((await reviewOpportunityApplication({ ...plan, recipientEvidence: { source: "case", quote: "" } }, ctx, support)).status).toBe("missing");
   expect((await reviewOpportunityApplication(plan, review({ ...value, senderCapability: "R2" }), support)).status).toBe("missing");
 });
+
+test("a published method can support an independent exercise without implying access to an event", async () => {
+  const lesson = { source: "guide", quote: "We recommend measuring shuttle width before choosing a spare." };
+  const proposal = { ...plan, recipientEvidence: lesson };
+  const ctx: PartnershipContext = { async generateObject(req) {
+    expect(req.systemPrompt).toContain("teaching or recommending the method");
+    expect(req.systemPrompt).toContain("Reject any unsupported claim of ongoing delivery");
+    expect(req.systemPrompt).toContain("A title, topic");
+    expect(JSON.parse(String(req.messages[0]?.content)).recipient).toEqual({ R1: lesson.quote });
+    return { object: req.validate({ status: "supported", recipientAction: "R1", senderCapability: "S1", application: "Try sizing one spare." }) };
+  } };
+  expect(await reviewOpportunityApplication(proposal, ctx)).toMatchObject({ recipientAction: lesson.quote });
+  const missing = { status: "missing", question: "Who teaches the workshop?" };
+  expect(await reviewOpportunityApplication({ ...proposal, idea: "Join an existing workshop." }, review(missing))).toEqual(missing);
+});

@@ -199,3 +199,13 @@ test("repair starts from the alternative with fewer failures and the revision st
   expect(seen).toEqual([compact.paragraphs[0], repaired.paragraphs[0]]);
   expect(result.status).toBe("ready");
 });
+
+test("planning distinguishes teaching a method from offering access", async () => {
+  const context: PartnershipContext = { async generateObject(request) {
+    expect(request.systemPrompt).toContain("independent exercise applying that method");
+    expect(request.systemPrompt).toContain("Attribute the advice as advice");
+    return { object: request.validate({ status: "missing", question: "What did the guide recommend?", plan: null }) };
+  } };
+  const result = await assessCommercialOpportunity({ evidence: [{ id: "guide", text: "Shuttle workshop" }, evidence[1]!], policy: "" }, context);
+  expect(result.status).toBe("missing");
+});

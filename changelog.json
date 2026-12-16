@@ -6,6 +6,20 @@
 			"changes": [
 				{
 					"kind": "changed",
+					"summary": "Assess and review exercises grounded in a published method without assuming event access or endorsement",
+					"symbols": [
+						"assessCommercialOpportunity",
+						"reviewOpportunityApplication"
+					]
+				}
+			],
+			"date": "2026-12-15",
+			"version": "0.22.15"
+		},
+		{
+			"changes": [
+				{
+					"kind": "changed",
 					"summary": "Distinguish missing sender contribution from missing partner evidence in client outcome comparisons",
 					"symbols": [
 						"compareClientOutcomes"
