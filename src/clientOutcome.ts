@@ -191,10 +191,16 @@ export async function selectReviewedClientOutcome(input: OutcomeInput & { applic
   // independent review. Never widen an explicit preference.
   let repair = input.repairEvidenceGap && !input.preference?.trim();
   while (queue.length || repair) {
-    if (!queue.length) {
+    const replacing = !queue.length;
+    if (replacing) {
       repair = false;
       const replacement = await rankOutcomes(input, ctx, application, failures);
-      if (replacement.status !== "ranked") break;
+      // The replacement can resolve the old dependency and expose a
+      // decision for the member. Preserve that result for the host.
+      if (replacement.status === "clarify" || (replacement.status === "missing" && replacement.gap === "contribution"))
+        return replacement;
+      // A generic evidence failure adds nothing to the specific review.
+      if (replacement.status === "missing") break;
       queue.push(replacement.candidates[0]!);
     }
     const outcome = queue.shift()!;
@@ -210,7 +216,7 @@ export async function selectReviewedClientOutcome(input: OutcomeInput & { applic
       startingProposal: { idea: plan.idea, recipientAction: application.recipientAction, senderCapability: application.senderCapability },
     });
     if (review.status === "missing") {
-      if (seen.size === 1) question = review.question;
+      if (replacing || seen.size === 1) question = review.question;
       const { senderAction, clientAction, withoutSender } = outcome;
       failures.push({ senderAction, clientAction, withoutSender, question: review.question });
       continue;

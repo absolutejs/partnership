@@ -6,6 +6,19 @@
 			"changes": [
 				{
 					"kind": "fixed",
+					"summary": "Preserve member choices and the relevant review question when a replacement decision fails",
+					"symbols": [
+						"selectReviewedClientOutcome"
+					]
+				}
+			],
+			"date": "2026-12-16",
+			"version": "0.29.2"
+		},
+		{
+			"changes": [
+				{
+					"kind": "fixed",
 					"summary": "Reject decision tests whose own explanation concedes the same task remains or only a generic demonstration changes",
 					"symbols": [
 						"compareClientOutcomes",

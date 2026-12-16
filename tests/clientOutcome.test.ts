@@ -193,3 +193,30 @@ test("contradictory candidate prose overrides positive self-ratings before indep
     expect((await selectReviewedClientOutcome(strictInput,ctx)).status).toBe("selected");
   }
 });
+
+test("pass through the replacement's contribution gap or real choice instead of a stale dependency",async()=>{
+  const input = {...strictInput,repairEvidenceGap:true};
+  const proposed = {...first,decisionTest:contrast};
+  const alternative = {...second,decisionTest:contrast};
+  const weak = {...first,decisionTest:{...contrast,partnerRole:"context_only"}};
+  const noValue=responses(ranked(proposed,proposed),reject,ranked(weak,weak));
+  expect(await selectReviewedClientOutcome(input,noValue.ctx)).toMatchObject({status:"missing",gap:"contribution"});
+  expect(noValue.logs).toHaveLength(3);
+  const choice=responses(ranked(proposed,proposed),reject,{...ranked(proposed,alternative),unresolvedPreference:true});
+  expect(await selectReviewedClientOutcome(input,choice.ctx)).toEqual({status:"clarify",options:[first.metric,second.metric]});
+  expect(choice.logs).toHaveLength(3);
+  const next={status:"missing",question:"Who can supply the replacement?"};
+  const revised=responses(ranked(proposed,proposed),reject,ranked(alternative,alternative),next);
+  expect(await selectReviewedClientOutcome(input,revised.ctx)).toMatchObject({...next,gap:"evidence"});
+  expect(revised.logs).toHaveLength(4);
+  const unknown={...proposed,evidence:"unsupported"};
+  const noSpecificQuestion=responses(ranked(proposed,proposed),reject,ranked(unknown,unknown));
+  expect(await selectReviewedClientOutcome(input,noSpecificQuestion.ctx)).toMatchObject(reject);
+});
+test("return a contribution gap after both kinds of repair without a third retry",async()=>{
+  const weak={...first,decisionTest:{...contrast,senderRole:"demonstration_only"}};
+  const proposed={...second,decisionTest:contrast};
+  const {ctx,logs}=responses(ranked(weak,weak),ranked(proposed,proposed),reject,ranked(weak,weak));
+  expect(await selectReviewedClientOutcome({...strictInput,repairEvidenceGap:true},ctx)).toMatchObject({status:"missing",gap:"contribution"});
+  expect(logs).toHaveLength(4);
+});
