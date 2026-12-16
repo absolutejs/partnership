@@ -5,6 +5,19 @@
 		{
 			"changes": [
 				{
+					"kind": "added",
+					"summary": "Reserve preserved text when applying explicit word limits to outreach revisions",
+					"symbols": [
+						"outreachWordBudget"
+					]
+				}
+			],
+			"date": "2026-12-16",
+			"version": "0.25.0"
+		},
+		{
+			"changes": [
+				{
 					"kind": "changed",
 					"summary": "Optionally rejoin exact title-case splits of a verified mixed-case name in entity-specific prose",
 					"symbols": [
