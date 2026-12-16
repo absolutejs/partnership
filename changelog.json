@@ -6,6 +6,22 @@
 			"changes": [
 				{
 					"kind": "added",
+					"summary": "Distinguish missing sender capabilities and carry audience and next action through resource selection",
+					"symbols": [
+						"selectReviewedClientOutcome",
+						"compareClientOutcomes",
+						"ClientResource",
+						"ClientOutcome"
+					]
+				}
+			],
+			"date": "2026-12-16",
+			"version": "0.31.0"
+		},
+		{
+			"changes": [
+				{
+					"kind": "added",
 					"summary": "Allow reviewed selection to preserve the client decision, measurement and sender output across ranking and repair",
 					"symbols": [
 						"selectReviewedClientOutcome",

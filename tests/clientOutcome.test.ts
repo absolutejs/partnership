@@ -265,3 +265,18 @@ test("a member-selected alternative must pass its own independent contribution r
     expect(logs[1]?.contribution.preference).toBe(second.metric);
   }
 });
+
+test("separate missing sender output from recipient research without accepting unsupported work",async()=>{
+  const absent = {...implementation,priority:"irrelevant",contribution:"incidental",evidence:"unsupported",decisionTest:{...contrast,senderOutput:"Replacement part (not documented)"}};
+  for(const missingInput of ["sender_output",undefined,"other_dependency","none"] as const) {
+    const {ctx}=responses({candidates:[{...absent,missingInput}],unresolvedPreference:false});
+    const result=await selectReviewedClientOutcome(anchored,ctx);
+    expect(result.status).toBe("missing");
+    if(result.status==="missing") expect(Boolean(result.senderCapabilityMissing)).toBe(!missingInput||missingInput==="sender_output");
+  }
+  const flagged={...implementation,missingInput:"sender_output" as const};
+  const replacement=responses(ranked(implementation),reject,ranked(flagged));
+  expect(await selectReviewedClientOutcome({...anchored,repairEvidenceGap:true},replacement.ctx)).toMatchObject({status:"missing",senderCapabilityMissing:true});
+  const usable=responses(ranked(flagged,implementation),confirmed);
+  expect((await selectReviewedClientOutcome(anchored,usable.ctx)).status).toBe("selected");
+});

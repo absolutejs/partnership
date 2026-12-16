@@ -19,7 +19,10 @@ const Candidate = z.object({
   priority: z.enum(["primary", "secondary", "irrelevant"]),
   reason: Field,
 });
+const MissingInput = z.enum(["sender_output", "other_dependency", "none"]);
 const Resource = z.object({
+  audience: Field.max(300).optional(),
+  nextStep: Field.max(300).optional(),
   format: z.enum(["checklist", "comparison", "example", "worksheet"]),
   input: z.enum(["sample", "own_records", "documented_access", "unknown"]),
   accessQuote: z.string().trim().max(350),
@@ -62,7 +65,7 @@ function changesDecision(item: ClientOutcome) {
   return Boolean(before && after && before !== after && normalizeAction(test.recipientInput) !== normalizeAction(test.senderOutput));
 }
 export type ClientResource = z.infer<typeof Resource>;
-export type ClientOutcome = z.infer<typeof Candidate> & { resource?: ClientResource; decisionTest?: z.infer<typeof DecisionTest> };
+export type ClientOutcome = z.infer<typeof Candidate> & { resource?: ClientResource; missingInput?: z.infer<typeof MissingInput>; decisionTest?: z.infer<typeof DecisionTest> };
 
 /** Structural preflight only. A cited passage must still pass independent review. */
 export function clientResourceIssue(resource: ClientResource, sender: string) {
@@ -76,13 +79,13 @@ export function clientResourceIssue(resource: ClientResource, sender: string) {
   return undefined;
 }
 
-const resourcePolicy = `Choose the smallest useful resource for each decision. Use an example with a concrete hypothetical situation for an illustration, a comparison for alternatives, a checklist for an action, a worksheet only for a participant who needs to record results. Write partnerAction and senderAction as short standalone conditional sentences naming the roles. Write clientInput, clientAction, measure and decision as clear, self-contained instructions a participant could follow in order. Use the partner's contribution in the task. Identify one measure and a decision, including ties where relevant. Prefer examples over unverified system access. Each field must fit on a single line. For every candidate classify the actual proposed inputs. Sample means hypothetical only. Own records require no product access to personal data. If access or integration is needed, require documented_access and copy the exact supporting sender passage in accessQuote, otherwise use an empty string. Use unknown for missing access. Identify whether inputs are individual items or an aggregate and what detail the calculation requires. Check units, period and decision branches. Mark interchangeable if a peer without the recipient's specific activity could receive this unchanged. These assessments will be independently checked.`;
+const resourcePolicy = `Choose the smallest useful resource for each decision. Use an example with a concrete hypothetical situation for an illustration, a comparison for alternatives, a checklist for an action, a worksheet only for a participant who needs to record results. Write partnerAction and senderAction as short standalone conditional sentences naming the roles. Write clientInput, clientAction, measure and decision as clear, self-contained instructions a participant could follow in order. Use the partner's contribution in the task. Identify one measure and a decision, including ties where relevant. Prefer examples over unverified system access. Each field must fit on a single line. For compact formats, include resource.audience naming eligible participants conditionally and resource.nextStep naming who would take the first concrete action. Keep both short. For every candidate classify the actual proposed inputs. Sample means hypothetical only. Own records require no product access to personal data. If access or integration is needed, require documented_access and copy the exact supporting sender passage in accessQuote, otherwise use an empty string. Use unknown for missing access. Identify whether inputs are individual items or an aggregate and what detail the calculation requires. Check units, period and decision branches. Mark interchangeable if a peer without the recipient's specific activity could receive this unchanged. These assessments will be independently checked.`;
 
 
 type Selection =
   | { status: "selected"; outcome: ClientOutcome }
   | { status: "clarify"; options: string[] }
-  | { status: "missing"; question: string; gap: "contribution" | "evidence" };
+  | { status: "missing"; question: string; gap: "contribution" | "evidence"; senderCapabilityMissing?: true };
 
 type OutcomeInput = {
   /** Exact, host-verified recipient records for this request. When provided,
@@ -116,9 +119,10 @@ async function rankOutcomes(input: ReviewedInput, ctx: PartnershipContext, ancho
   const preference = input.preference?.trim();
   const preserve = anchor && preserveObjective(input);
   const task = preserve
-    ? "Implement the reviewed proposal for one client. Give one concrete implementation. Include a second or third only for genuinely distinct ways to achieve that same objective. Preserve the decision, meaning of the metric and specific sender output in every candidate and repair. Equivalent wording is fine. Do not substitute a proxy, another capability from the same passage or a different decision from a policy example. If the original depends on unavailable inputs, mark it unsupported."
+    ? "Implement the reviewed proposal for one client. Give one concrete implementation. Include a second or third only for genuinely distinct ways to achieve that same objective. Preserve the decision, meaning of the metric and specific sender output in every candidate and repair. Equivalent wording is fine. Do not substitute a proxy, another capability from the same passage or a different decision from a policy example. If the original depends on unavailable inputs, mark it unsupported. Set missingInput to sender_output only if the missing fact is whether the sender can provide the specific output. Use other_dependency for missing recipient evidence, permissions, client records or other dependencies and none if there is no gap."
     : "Compare two or three genuinely different possible decisions for one client.";
-  const choice = input.planResource ? Candidate.extend({ resource: Resource }) : Candidate;
+  const base = preserve ? Candidate.extend({ missingInput: MissingInput.optional() }) : Candidate;
+  const choice = input.planResource ? base.extend({ resource: Resource }) : base;
   const schema = Comparison.extend({
     candidates: z.array(input.requireDecisionTest ? choice.extend({ decisionTest: DecisionTest }) : choice).min(preserve ? 1 : 2).max(3),
   });
@@ -142,13 +146,13 @@ ${input.requireDecisionTest ? decisionPolicy + (preserve ? "" : " Try a second d
   const exact = object.candidates.filter(item => item.metric.toLowerCase() === preference?.toLowerCase());
   const pool = anchor && exact.length ? exact : object.candidates;
   const failedDecision = (item: ClientOutcome) => input.requireDecisionTest && !changesDecision(item);
-  const viable = pool.filter(item => item.evidence === "documented" &&
+  const viable = pool.filter(item => (!item.missingInput || item.missingInput === "none") && item.evidence === "documented" &&
     item.contribution === "necessary" && !failedDecision(item) && item.priority !== "irrelevant" &&
     (!input.planResource || (item.resource && !clientResourceIssue(item.resource, plan.senderEvidence.quote))));
   const primary = viable.filter(item => item.priority === "primary");
   const best = viable.find(item => item.metric.toLowerCase() === preference?.toLowerCase()) ?? primary[0] ?? viable[0];
   if (!best && input.requireDecisionTest) {
-    const weak = pool.filter(item => item.evidence === "documented" && item.priority !== "irrelevant" &&
+    const weak = pool.filter(item => (!item.missingInput || item.missingInput === "none") && item.evidence === "documented" && item.priority !== "irrelevant" &&
       (failedDecision(item) || item.contribution === "incidental"));
     if (weak.length) {
       if (anchor && !rejected && !preference) return rankOutcomes(input, ctx, anchor, weak.map(({ senderAction, clientAction, withoutSender, decisionTest }) => ({
@@ -169,6 +173,12 @@ ${input.requireDecisionTest ? decisionPolicy + (preserve ? "" : " Try a second d
     const failures = pool.map(({ senderAction, clientAction, withoutSender }) => ({ senderAction, clientAction, withoutSender }));
     return rankOutcomes(input, ctx, anchor, failures);
   }
+  // A missing capability belongs to the sender. Do not redirect that
+  // question to recipient research or promote a proposed output to a fact.
+  if (!best && preserve && pool.some(item => item.missingInput === "sender_output" ||
+    (item.missingInput === undefined && item.evidence === "unsupported" && item.contribution === "incidental" &&
+      /\b(?:not documented|undocumented|not established)\b/iu.test(item.decisionTest?.senderOutput ?? ""))))
+    return { status: "missing", gap: "evidence", senderCapabilityMissing: true, question: "What can you provide to help the client measure this result?" };
   if (!best && pool.some(item => item.evidence === "documented" && item.contribution === "incidental" && item.priority !== "irrelevant"))
     return { status: "missing", gap: "contribution", question: "What could a client try with your help that they couldn’t do on their own?" };
   if (!best) return { status: "missing", gap: "evidence", question: "Which part of the partner’s work would change when a client uses this offer?" };
@@ -212,6 +222,7 @@ export async function selectReviewedClientOutcome(input: ReviewedInput & { appli
       if (replacement.status === "clarify" || (replacement.status === "missing" && replacement.gap === "contribution"))
         return replacement;
       // A generic evidence failure adds nothing to the specific review.
+      if (replacement.status === "missing" && replacement.senderCapabilityMissing) return replacement;
       if (replacement.status === "missing") break;
       queue.push(replacement.candidates[0]!);
     }
