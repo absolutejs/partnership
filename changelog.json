@@ -5,6 +5,27 @@
 		{
 			"changes": [
 				{
+					"kind": "added",
+					"summary": "Keep verified contributions through client outcome selection and independently review compatible alternatives",
+					"symbols": [
+						"selectReviewedClientOutcome"
+					]
+				},
+				{
+					"kind": "changed",
+					"summary": "Share the outcome input contract and accept an optional contribution check during application review",
+					"symbols": [
+						"compareClientOutcomes",
+						"reviewOpportunityApplication"
+					]
+				}
+			],
+			"date": "2026-12-16",
+			"version": "0.23.0"
+		},
+		{
+			"changes": [
+				{
 					"kind": "changed",
 					"summary": "Assess and review exercises grounded in a published method without assuming event access or endorsement",
 					"symbols": [

@@ -17,3 +17,53 @@ test("choose one supported contribution and allow a meaningful preference to bre
  expect(await run([{...first, evidence:"unsupported"}, {...second,evidence:"unsupported"}])).toMatchObject({status:"missing",gap:"evidence"});
  await expect(run([first])).rejects.toThrow();
 });
+
+import { selectReviewedClientOutcome } from "../src/clientOutcome";
+import type { PartnershipContext } from "../src/ai";
+const application = { status: "supported" as const, recipientAction: plan.recipientEvidence.quote, senderCapability: plan.senderEvidence.quote, application: "A part for a damaged loom" };
+const reviewInput = { plan, application };
+const pass = { status: "supported", recipientAction: "R1", senderCapability: "S1", application: "Fit a replacement" };
+const reject = { status: "missing", question: "Who installs it?" };
+const responses = (...answers: unknown[]) => {
+  const logs: Record<string, any>[] = [];
+  const ctx: PartnershipContext = { async generateObject(req) {
+    logs.push(JSON.parse(req.messages[0]!.content));
+    return { object: req.validate(answers.shift()) };
+  }};
+  return { ctx, logs };
+};
+const ranked = (...candidates: ClientOutcome[]) => ({ candidates, unresolvedPreference: false });
+test("preserve the specific reviewed pairing and review a compatible alternative independently", async () => {
+  const { ctx, logs } = responses(ranked(first, second), reject, pass);
+  const result = await selectReviewedClientOutcome(reviewInput, ctx);
+  expect(result).toMatchObject({status:"selected", outcome:second, plan:{kpi: second.metric}, application:{application:pass.application}});
+  expect(logs[0]?.reviewedPair.senderCapability).toEqual(application.senderCapability);
+  expect(logs.slice(1).map(row=>row.proposal.kpi)).toEqual([first.metric,second.metric]);
+  expect(logs[1]?.contribution.withoutSender).toBe(first.withoutSender);
+  expect(logs[1]?.recipient).toEqual(logs[2]?.recipient);
+});
+test("never switch an explicit metric or rescue from unsupported, irrelevant or duplicate options", async () => {
+  for(const [options, preference] of [
+    [[first,second],first.metric], [[first,first]], [[first,{...second,priority:"irrelevant"}]], [[first,{...second,evidence:"unsupported"}]],
+  ] satisfies [ClientOutcome[],string?][]) {
+    const { ctx, logs } = responses(ranked(...options), reject);
+    expect(await selectReviewedClientOutcome({...reviewInput,preference},ctx)).toMatchObject(reject);
+    expect(logs).toHaveLength(2);
+  }
+});
+test("repair incidental candidates once using their actual failed actions, never approve without review",async()=>{
+  const failed = ranked(...[first,second].map(item=>({...item, contribution:"incidental" as const})));
+  const {ctx,logs}=responses(failed,ranked(first,second),pass);
+  expect((await selectReviewedClientOutcome(reviewInput,ctx)).status).toBe("selected");
+  expect(logs[1]?.rejected[0].clientAction).toBe(first.clientAction);
+  const again=responses(failed,failed);
+  expect(await selectReviewedClientOutcome(reviewInput,again.ctx)).toMatchObject({status:"missing",gap:"contribution"});
+  expect(again.logs).toHaveLength(2);
+});
+test("reject stale role attribution before calling the model and retain genuine member choices",async()=>{
+  const {ctx,logs}=responses({...ranked(first,second),unresolvedPreference:true});
+  for(const stale of [{senderCapability:"unknown"},{recipientAction:"unrelated"}])
+    expect((await selectReviewedClientOutcome({plan,application:{...application,...stale}},ctx)).status).toBe("missing");
+  expect(logs).toHaveLength(0);
+  expect((await selectReviewedClientOutcome(reviewInput,ctx)).status).toBe("clarify");
+});

@@ -195,4 +195,4 @@ export {
   type SharedOutcome,
   type SharedVerdict,
 } from "./candidateLedger";
-export { compareClientOutcomes, type ClientOutcome } from "./clientOutcome";
+export { compareClientOutcomes, selectReviewedClientOutcome, type ClientOutcome } from "./clientOutcome";
