@@ -39,9 +39,24 @@ const DecisionTest = z.object({
 });
 const decisionPolicy = `For each decisionTest, start with the client's baselineAction without the sender. Identify the recipientInput from the attributed work and the distinct senderOutput the offer can actually supply. Give a changedAction the client could take when that output changes their judgment. Try a second decision with a different mechanism. Removing the partner must change the task. A name, an introduction or historical figures used only for context mean context_only. Repeating a total the client already has, changing a number by hand or showing the same calculation on screen means demonstration_only. If either fails, classify honestly and mark incidental. Use short phrases. Keep hypothetical sample inputs separate from live fields, access and claims about existing operations.`;
 const normalizeAction = (value: string) => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+// A positive classification cannot override an explicit admission that the
+// same action remains or only the presentation would change. Keep absence
+// of this signal neutral. Review still has to establish both contributions.
+function admitsNoChange(item: ClientOutcome) {
+  const partner = item.partnerAction;
+  const loss = item.withoutSender;
+  const onlyContext = /\b(?:as (?:separate )?(?:background|context) only|(?:only|solely) (?:as |for )(?:background|context))\b/iu;
+  const unchanged = /\b(?:the same (?:task|decision|action) (?:remains|is unchanged)|(?:nothing|no decision) (?:would )?changes?)\b/iu;
+  const onlyExample = /\bonly (?:the |a )?(?:sample |generic )?(?:demonstration|demo|illustration|example|presentation) (?:is|would be) (?:lost|removed|missing)\b/iu;
+  const handTotal = /\bonly (?:a |the )?(?:hand[- ]built|hand|manual|simple) (?:sum|total|calculation)\b/iu;
+  const hypothetical = /\b(?:hypothetical|sample|illustrative)\b/iu.test(item.clientInput);
+  const positive = (text: string, pattern: RegExp) => pattern.test(text.replace(/\b(?:not|never) (?:only|as|for)\b/giu, ""));
+  return positive(partner, onlyContext) || positive(loss, unchanged) || positive(loss, onlyExample) ||
+    (hypothetical && positive(loss, handTotal) && /\b(?:total|sum|subtract|minus|difference|drop)\b/iu.test(item.measure));
+}
 function changesDecision(item: ClientOutcome) {
   const test = item.decisionTest;
-  if (!test || test.partnerRole !== "changes_task" || test.senderRole !== "changes_decision") return false;
+  if (!test || admitsNoChange(item) || test.partnerRole !== "changes_task" || test.senderRole !== "changes_decision") return false;
   const before = normalizeAction(test.baselineAction);
   const after = normalizeAction(test.changedAction);
   return Boolean(before && after && before !== after && normalizeAction(test.recipientInput) !== normalizeAction(test.senderOutput));

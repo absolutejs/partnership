@@ -171,3 +171,25 @@ test("both roles require a positive independent verdict, including after a repai
   expect(await selectReviewedClientOutcome(strictInput,ctx)).toMatchObject({status:"selected",outcome:{decisionTest:contrast}});
   expect(logs).toHaveLength(3);
 });
+test("contradictory candidate prose overrides positive self-ratings before independent review", async () => {
+  const base = {...first, decisionTest:contrast};
+  for (const patch of [
+    {partnerAction:"Supply reported figures as separate context only."},
+    {withoutSender:"The same decision remains."},
+    {withoutSender:"Only the sample demonstration is lost."},
+    {withoutSender:"Only a hand-built sum.",clientInput:"Read a hypothetical list.",measure:"Drop in the total."},
+  ]) {
+    const item = {...base,...patch};
+    const {ctx,logs}=responses(ranked(item,item),checked);
+    expect(await selectReviewedClientOutcome({...strictInput,preference:first.metric},ctx)).toMatchObject({status:"missing",gap:"contribution"});
+    expect(logs).toHaveLength(1);
+  }
+  for (const patch of [
+    {partnerAction:"Supply spare parts, not only for context."},
+    {withoutSender:"Only a manual total is available.",clientInput:"Use the actual parts ledger.",measure:"Total downtime."},
+  ]) {
+    const item={...base,...patch};
+    const {ctx}=responses(ranked(item,item),checked);
+    expect((await selectReviewedClientOutcome(strictInput,ctx)).status).toBe("selected");
+  }
+});
