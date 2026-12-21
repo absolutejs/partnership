@@ -97,3 +97,14 @@ describe("partnership health", () => {
     });
   });
 });
+
+test("an unparseable response is classified invalid", async () => {
+  const { partnershipHealthEvents, recordPartnershipFailure } =
+    await import("../src/healthLog");
+  recordPartnershipFailure(
+    "model",
+    "model",
+    new Error("invalid JSON response from server"),
+  );
+  expect(partnershipHealthEvents("model").at(-1)?.kind).toBe("invalid");
+});
