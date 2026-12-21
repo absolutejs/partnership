@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { PartnershipContext } from "./ai";
+import { generate } from "./ai";
 import { STANDARD_MODEL } from "./models";
 
 const DEFAULT_MODEL = STANDARD_MODEL;
@@ -52,7 +53,7 @@ export const frameConnection = async (
   input: ConnectionInput,
   ctx: PartnershipContext,
 ): Promise<ConnectionFraming> => {
-  const { object } = await ctx.generateObject({
+  const { object } = await generate(ctx, {
     feature: "personConnection",
     maxTokens: SYNTH_MAX_TOKENS,
     messages: [

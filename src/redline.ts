@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { PartnershipContext } from "./ai";
+import { generate } from "./ai";
 import { STANDARD_MODEL } from "./models";
 
 const DEFAULT_MODEL = STANDARD_MODEL;
@@ -39,7 +40,7 @@ export const redlineDeal = async (
   input: RedlineInput,
   ctx: PartnershipContext,
 ): Promise<DealRedline> => {
-  const { object } = await ctx.generateObject({
+  const { object } = await generate(ctx, {
     feature: "dealRedline",
     maxTokens: SYNTH_MAX_TOKENS,
     messages: [

@@ -30,7 +30,11 @@ import { aiProvider } from "./integrations/aiProvider";
 
 export const partnershipCtx = (userSub?: string | null) => ({
   generateObject: ((req) =>
-    meteredGenerateObjectAI({ ...req, provider: aiProvider, userSub })) as GenerateObject,
+    meteredGenerateObjectAI({
+      ...req,
+      provider: aiProvider,
+      userSub,
+    })) as GenerateObject,
 });
 ```
 
@@ -40,12 +44,12 @@ per-feature breakdown.
 
 ## Primitives (Wave 1A)
 
-| Function | Returns |
-| --- | --- |
-| `scoreTrustFit(input, ctx)` | four 0–1 dimensions (audience overlap, capability, mutual value, credibility) + three per-score reasons |
-| `classifyRelationship(input, ctx)` | relationship type, official name + domain, receptiveness, competitor out-serve play |
-| `frameConnection(input, ctx)` | why-connect / shared-ground / mutual-value / conversation-starter for a specific person |
-| `verifyPartner(input, ctx)` | structured Verification Dossier (credibility, track record, audience overlap, economics, open questions) |
+| Function                           | Returns                                                                                                  |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `scoreTrustFit(input, ctx)`        | four 0–1 dimensions (audience overlap, capability, mutual value, credibility) + three per-score reasons  |
+| `classifyRelationship(input, ctx)` | relationship type, official name + domain, receptiveness, competitor out-serve play                      |
+| `frameConnection(input, ctx)`      | why-connect / shared-ground / mutual-value / conversation-starter for a specific person                  |
+| `verifyPartner(input, ctx)`        | structured Verification Dossier (credibility, track record, audience overlap, economics, open questions) |
 
 ```ts
 import { scoreTrustFit } from "@absolutejs/partnership";
@@ -268,3 +272,22 @@ separate diagnostic data. Interrupted generation/review throws so the host can
 retain its existing draft. Body targets generate warnings, never truncation.
 The function does not send messages or authorize spending. Review is model-based;
 applications must keep explicit draft approval and delivery controls.
+
+## Health checks
+
+`@absolutejs/partnership/health` gives checks for `@absolutejs/health` (an
+optional peer):
+
+```ts
+import { createPartnershipHealthChecks } from "@absolutejs/partnership/health";
+
+createPartnershipHealthChecks();
+```
+
+| Check                  | Fails when                                                          |
+| ---------------------- | ------------------------------------------------------------------- |
+| `partnership_model`    | The host's `generateObject` keeps failing, keyed by model id.       |
+| `partnership_research` | The host's `research` keeps throwing (degraded). Null is an answer. |
+| `partnership_ledger`   | A candidate ledger's store keeps failing, keyed by method.          |
+
+Nothing to wire: every primitive records its calls itself.

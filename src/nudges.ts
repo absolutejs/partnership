@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { PartnershipContext } from "./ai";
+import { generate } from "./ai";
 import { FAST_MODEL } from "./models";
 
 const DEFAULT_MODEL = FAST_MODEL;
@@ -38,7 +39,7 @@ export const generateNudges = async (
 ): Promise<NudgeSuggestion[]> => {
   if (people.length === 0) return [];
 
-  const { object } = await ctx.generateObject({
+  const { object } = await generate(ctx, {
     feature: "networkNudges",
     maxTokens: NUDGE_MAX_TOKENS,
     messages: [{ content: JSON.stringify({ member, people }), role: "user" }],

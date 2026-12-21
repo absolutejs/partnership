@@ -6,6 +6,20 @@
 			"changes": [
 				{
 					"kind": "added",
+					"summary": "Health checks for @absolutejs/health at @absolutejs/partnership/health: the host's generateObject (keyed by model id), its research call, and candidate ledger stores. Every primitive records its calls itself",
+					"symbols": [
+						"createPartnershipHealthChecks",
+						"clearPartnershipHealthLog"
+					]
+				}
+			],
+			"date": "2026-12-21",
+			"version": "0.32.1"
+		},
+		{
+			"changes": [
+				{
+					"kind": "added",
 					"summary": "Locate unsupported participation boundaries and identify removable trailing exclusions in proposed actions",
 					"symbols": [
 						"unsupportedParticipationExclusion"

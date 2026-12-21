@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { PartnershipContext } from "./ai";
+import { generate } from "./ai";
 import type { OutreachDraft } from "./outreach";
 import { FAST_MODEL, STANDARD_MODEL } from "./models";
 
@@ -94,7 +95,7 @@ export const transformOutreach = async (
   const channel = input.channel ?? "email";
   if (!Object.hasOwn(REGISTERS, channel))
     throw Error("Unsupported outreach channel");
-  const { object: candidate } = await ctx.generateObject({
+  const { object: candidate } = await generate(ctx, {
     feature: input.followUp
       ? "outreachFollowUpDraft"
       : input.style
@@ -124,7 +125,7 @@ export const transformOutreach = async (
   });
   // Validate injected implementations too; the injection contract is not a trust boundary.
   const draft = DraftSchema.parse(candidate);
-  const { object: rawReview } = await ctx.generateObject({
+  const { object: rawReview } = await generate(ctx, {
     feature: "outreachTransformReview",
     model: ctx.model ?? STANDARD_MODEL,
     maxTokens: 1600,

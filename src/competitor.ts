@@ -2,6 +2,7 @@ import { reviewResearchAnalysis } from "./researchReview";
 import { researchPromptData, type ResearchMetadata } from "./researchEvidence";
 import { z } from "zod";
 import type { ResearchContext } from "./ai";
+import { generate, recordedResearch } from "./ai";
 import { STANDARD_MODEL } from "./models";
 
 const DEFAULT_MODEL = STANDARD_MODEL;
@@ -59,13 +60,13 @@ export const analyzeCompetitor = async (
 ): Promise<CompetitorAnalysis> => {
   const name = input.company.name ?? "this company";
   const research = ctx.research
-    ? await ctx.research(
+    ? await recordedResearch(ctx.research)(
         RESEARCH_SYSTEM,
         researchPrompt(name, input.company.industry),
       )
     : null;
 
-  const { object } = await ctx.generateObject({
+  const { object } = await generate(ctx, {
     feature: "competitorAnalysis",
     maxTokens: SYNTH_MAX_TOKENS,
     messages: [

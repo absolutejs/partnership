@@ -3,6 +3,7 @@ import { ASSET_FORMATS } from "./assetFormats";
 import { ASSET_PLAN_LIMITS, AssetEvidencePlanSchema, buildAssetEvidence, renderAssetEvidencePlan, validateAssetEvidenceDocument, type AssetEvidenceDocument, type AssetEvidenceSource } from "./assetEvidence";
 import { z } from "zod";
 import type { PartnershipContext } from "./ai";
+import { generate } from "./ai";
 import { STANDARD_MODEL } from "./models";
 
 const DEFAULT_MODEL = STANDARD_MODEL;
@@ -289,7 +290,7 @@ const constructAsset = async (input: AssetInput | AssetEditInput, ctx: Partnersh
     })).filter(section => section.blocks.length > 0).concat(additional) };
     return AssetEvidencePlanSchema.parse(plan);
   };
-  const { object } = await ctx.generateObject({
+  const { object } = await generate(ctx, {
     feature: "currentMarkdown" in input ? "partnershipAssetEdit" : "partnershipAssets",
     maxTokens: repairDocument ? Math.min(assetOutputTokens(input.bounds), Math.max(MIN_ASSET_OUTPUT_TOKENS, format.maxWords * 6 + ASSET_JSON_OVERHEAD_TOKENS)) : assetOutputTokens(input.bounds),
     messages: [{ role: "user", content: JSON.stringify({
