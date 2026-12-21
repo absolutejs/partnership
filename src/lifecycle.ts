@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { PartnershipContext } from "./ai";
+import { generate } from "./ai";
 import { STANDARD_MODEL } from "./models";
 
 // The six post-signature lifecycle planners (Negotiation → Exit). They share a
@@ -56,7 +57,7 @@ const runPlanner = async <T>(
   payload: Record<string, unknown>,
   ctx: PartnershipContext,
 ): Promise<T> => {
-  const { object } = await ctx.generateObject({
+  const { object } = await generate(ctx, {
     feature: spec.feature,
     maxTokens: SYNTH_MAX_TOKENS,
     messages: [{ content: JSON.stringify(payload), role: "user" }],

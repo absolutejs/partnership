@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { PartnershipContext } from "./ai";
+import { generate } from "./ai";
 import { FAST_MODEL } from "./models";
 
 const DEFAULT_MODEL = FAST_MODEL;
@@ -83,7 +84,7 @@ export const draftOutreach = async (
       .max(input.bounds.subjectMax),
   });
 
-  const { object } = await ctx.generateObject({
+  const { object } = await generate(ctx, {
     feature: isWinback ? "winbackDraft" : "outreachDraft",
     maxTokens: OUTREACH_MAX_TOKENS,
     messages: [

@@ -6,6 +6,7 @@ import {
   type ResearchMetadata,
 } from "./researchEvidence";
 import type { ResearchContext } from "./ai";
+import { generate } from "./ai";
 import { FAST_MODEL } from "./models";
 
 type Verdict = "supported" | "supplied" | "proposed" | "unresolved";
@@ -69,7 +70,7 @@ const review = async (
   supplied: unknown,
   ctx: ResearchContext,
 ) => {
-  const { object } = await ctx.generateObject({
+  const { object } = await generate(ctx, {
     feature: "researchEvidenceReview",
     model: ctx.model ?? FAST_MODEL,
     maxTokens: 4000,
@@ -173,7 +174,7 @@ export const reviewResearchAnalysis = async <T extends object>(
   );
   if (pending.length) {
     try {
-      const { object } = await ctx.generateObject({
+      const { object } = await generate(ctx, {
         feature: "researchEvidenceRepair",
         model: ctx.model ?? FAST_MODEL,
         maxTokens: 4000,

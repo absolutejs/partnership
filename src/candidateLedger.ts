@@ -1,3 +1,4 @@
+import { watchPartnershipCalls } from "./healthLog";
 // Candidate ledger: one record of what happened to every partner candidate a
 // sourcing run considered, and the single place that decides whether a
 // candidate is worth (paid) research. The package owns identity, outcome
@@ -263,6 +264,8 @@ export const createCandidateLedger = (
   policy: CandidateLedgerPolicy,
   now: () => Date = () => new Date(),
 ) => {
+  // Every call to the host's ledger store is recorded for health.
+  const ledger = watchPartnershipCalls("ledger", store);
   const versionFor = (outcome: CandidateOutcome) => {
     const { family } = OUTCOME_RULES[outcome];
     if (family === "identity") return policy.identityRulesVersion;
@@ -298,7 +301,7 @@ export const createCandidateLedger = (
   const since = () => new Date(now().getTime() - Math.max(policy.memoryDays * DAY_MS, policy.blockedRetryHours * HOUR_MS));
   // Matches are remembered forever, so the host must return match-linked
   // entries regardless of age; the window bounds everything else.
-  const entriesFor = (scope: CandidateScope, kind: CandidateKind) => store.listEntries(scope, kind, since());
+  const entriesFor = (scope: CandidateScope, kind: CandidateKind) => ledger.listEntries(scope, kind, since());
   // A name can match several entries (a name-keyed entry later re-recorded under
   // its domain); the most recent decision is the current one.
   const findEntry = (entries: CandidateEntry[], identityKey: string, nameKey: string) =>
@@ -336,7 +339,7 @@ export const createCandidateLedger = (
 
   const touch = async (entry: CandidateEntry, name: string, runId: string | null) => {
     const aliases = entry.aliases.includes(name) || entry.displayName === name ? entry.aliases : [...entry.aliases, name];
-    await store.saveEntry({ ...entry, aliases, lastRunId: runId ?? entry.lastRunId, lastSeenAt: now(), timesSuggested: entry.timesSuggested + 1 });
+    await ledger.saveEntry({ ...entry, aliases, lastRunId: runId ?? entry.lastRunId, lastSeenAt: now(), timesSuggested: entry.timesSuggested + 1 });
   };
 
   /** Free checks before any paid research. A repeat of a remembered verdict
@@ -355,7 +358,7 @@ export const createCandidateLedger = (
       return { action: "skip", entry, outcome: entry.outcome, repeat: true };
     }
     if (candidate.kind === "company") {
-      const [shared] = await store.findShared([identityKey]);
+      const [shared] = await ledger.findShared([identityKey]);
       if (shared && sharedRemembered(shared)) {
         const recorded = await record({ ...candidate, detail: shared.detail, outcome: shared.outcome, scope, stage: "identity" });
 
@@ -390,7 +393,7 @@ export const createCandidateLedger = (
 
       return { action: "skip", entry, outcome: OUTCOME_RULES[entry.outcome].memory === "match" ? "duplicate" : entry.outcome, repeat: true };
     }
-    const [shared] = await store.findShared([identityKey]);
+    const [shared] = await ledger.findShared([identityKey]);
     if (shared && sharedRemembered(shared)) {
       const recorded = await record({ ...candidate, detail: shared.detail, outcome: shared.outcome, scope, stage: "identity" });
 
@@ -429,9 +432,9 @@ export const createCandidateLedger = (
       stage: input.stage,
       timesSuggested: (previous?.timesSuggested ?? 0) + 1,
     };
-    await store.saveEntry(entry);
+    await ledger.saveEntry(entry);
     if (input.kind === "company" && isSharedOutcome(input.outcome))
-      await store.saveShared({ checkedAt: at, detail: entry.detail, identityKey, outcome: input.outcome, recheckAt: entry.recheckAt, rulesVersion: entry.rulesVersion });
+      await ledger.saveShared({ checkedAt: at, detail: entry.detail, identityKey, outcome: input.outcome, recheckAt: entry.recheckAt, rulesVersion: entry.rulesVersion });
 
     return entry;
   };
@@ -440,10 +443,10 @@ export const createCandidateLedger = (
   const explain = async (scope: CandidateScope, kind: CandidateKind, query: string): Promise<CandidateExplanation | null> => {
     const domain = registrableDomain(query);
     const { identityKey, nameKey } = candidateIdentity({ domain, kind, name: query });
-    const entries = await store.listEntries(scope, kind, new Date(0));
+    const entries = await ledger.listEntries(scope, kind, new Date(0));
     const entry = findEntry(entries, identityKey, nameKey);
     if (!entry) return null;
-    const [shared] = kind === "company" ? await store.findShared([entry.identityKey]) : [];
+    const [shared] = kind === "company" ? await ledger.findShared([entry.identityKey]) : [];
 
     return {
       entry,

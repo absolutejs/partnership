@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { PartnershipContext } from "./ai";
+import { generate } from "./ai";
 import type { CommercialOpportunity } from "./commercialOutreach";
 import { reviewOpportunityApplication } from "./opportunityApplication";
 import { STANDARD_MODEL } from "./models";
@@ -126,7 +127,7 @@ async function rankOutcomes(input: ReviewedInput, ctx: PartnershipContext, ancho
   const schema = Comparison.extend({
     candidates: z.array(input.requireDecisionTest ? choice.extend({ decisionTest: DecisionTest }) : choice).min(preserve ? 1 : 2).max(3),
   });
-  const { object } = await ctx.generateObject<{ candidates: ClientOutcome[]; unresolvedPreference: boolean }>({
+  const { object } = await generate<{ candidates: ClientOutcome[]; unresolvedPreference: boolean }>(ctx, {
     feature: "outreachOpportunity", model: ctx.model ?? STANDARD_MODEL, maxTokens: 2200,
     toolName: "compare_client_outcomes", toolDescription: preserve ? "Implement the reviewed client objective using the documented offer." : "Compare distinct ways a partner's client could use the documented offer.",
     schema: z.toJSONSchema(schema), validate: raw => schema.parse(raw),

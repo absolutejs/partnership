@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { PartnershipContext } from "./ai";
+import { generate } from "./ai";
 import { ASSET_FORMATS, type AssetFormatType } from "./assetFormats";
 import { validateAssetEvidenceDocument, presentAssetEvidenceDocument, sourceStatement, type AssetEvidenceDocument, type AssetEvidenceSource } from "./assetEvidence";
 import { STANDARD_MODEL } from "./models";
@@ -89,7 +90,7 @@ export const reviewAssetContent = async (input: {
       .slice(0, 6).map(({ id, label, content }) => ({ id, label, content }))
     : [];
   const compact = input.compactReview && compactReviewTokens("document", blocks.map(block => block.text));
-  const { object } = await ctx.generateObject({
+  const { object } = await generate(ctx, {
     feature: "assetContentReview", model: ctx.model ?? STANDARD_MODEL, maxTokens: compact || 4000,
     schema: z.toJSONSchema(ReviewResponseSchema), systemPrompt: ASSET_CONTENT_POLICY + (compact ? "\nUse one short sentence per finding. Cover each block once and check the whole document. Keep every blocking finding. Avoid repeating the same issue in suggestions." : ""),
     messages: [{role:"user",content:JSON.stringify({...(proposalEvidence.length ? { proposalEvidence } : {}),assetType:input.assetType,revisionInstructions:input.instructions,format:{purpose:"purpose" in format ? format.purpose : undefined,mode:ASSET_FORMATS[input.assetType].mode,permittedHeadings:ASSET_FORMATS[input.assetType].headings},suppliedFacts:input.sources.filter(source=>source.kind === "operator" && source.content.length <= 6000).map(source=>({label:source.label,content:source.content})),blocks,document:presentAssetEvidenceDocument(input.sources,input.markdown,input.document,{assetType:input.assetType}).markdown})}],

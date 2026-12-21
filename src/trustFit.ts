@@ -5,6 +5,7 @@ import fingerprint12Contract from "./trustFitFingerprint12.json";
 import { RECEPTIVENESS_RUBRIC } from "./receptiveness";
 import { createHash } from "node:crypto";
 import type { PartnershipContext } from "./ai";
+import { generate } from "./ai";
 import { REVIEW_MODEL, STANDARD_MODEL } from "./models";
 
 const DEFAULT_MODEL = STANDARD_MODEL;
@@ -650,7 +651,7 @@ export const scoreTrustFit = async (
     const generationSchema = TrustFitSchema.pick(mask);
 
     if (!reviewOnlyNext && !(resumed?.phase === "review" && resumed.pass === pass && parsed) && !(seed && pass === 0)) {
-    const { object } = await ctx.generateObject({
+    const { object } = await generate(ctx, {
       feature: "trustFit", maxTokens: 4000,
       messages: [{ content: payload, role: "user" }, ...(parsed ? [{ content: JSON.stringify({ previousDraft: parsed, approvedFields: Object.keys(approved), requiredCorrections: rejected }), role: "user" as const }] : [])],
       model: ctx.model ?? (pass === 0 && !parsed ? DEFAULT_MODEL : DEFAULT_REVIEW_MODEL),
@@ -667,7 +668,7 @@ export const scoreTrustFit = async (
     if (seed && pass === 0) await checkpoint(pass, "review");
     stage = "review";
     const reviewContract = makeReviewContract(pending, parsed, input, sources);
-    const { object: review } = await ctx.generateObject({
+    const { object: review } = await generate(ctx, {
       feature: "trustFitReview", maxTokens: 4000,
       messages: [{ content: JSON.stringify({ context: JSON.parse(payload), draft: Object.fromEntries(pending.map(field => [field, parsed![field]])), fieldsToReview: pending, assessmentSpans: reviewContract.spans, evidenceReferences: reviewContract.references, fieldSubjects: Object.fromEntries(pending.map(field => [field, field === "capability" || field === "credibility" ? { subject: "prospective partner", name: input.partner.primaryPartyName, scope: "Use partner evidence; member limitations belong in fit/receptiveness." } : { subject: "pairing", scope: "Keep each party and proposed/accepted terms distinct." }])) }), role: "user" }],
       model: ctx.model ?? DEFAULT_REVIEW_MODEL, schema: z.toJSONSchema(reviewContract.schema),

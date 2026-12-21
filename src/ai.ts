@@ -1,4 +1,5 @@
 import type { StructuredResearch } from "./researchEvidence";
+import { recordPartnershipCall } from "./healthLog";
 // The injection contract. Every primitive in this package is a pure function of
 // its typed input plus a `PartnershipContext` that supplies the AI call. The
 // package builds the prompt, the JSON Schema, the tool name, and the validator;
@@ -73,3 +74,22 @@ export type PartnershipContext = {
 export type ResearchContext = PartnershipContext & {
   research?: ResearchFn;
 };
+
+/* Every model and research call goes through these, so the host's provider
+ * is recorded for health without wiring. Keyed by model id. */
+export const generate = <T>(
+  ctx: PartnershipContext,
+  request: GenerateObjectRequest<T>,
+): Promise<{ object: T }> =>
+  recordPartnershipCall("model", request.model, () =>
+    ctx.generateObject(request),
+  );
+
+/** `research` with each call recorded; null (research unavailable) is an
+ *  answer, not a failure. */
+export const recordedResearch =
+  (research: ResearchFn): ResearchFn =>
+  (systemPrompt, userPrompt) =>
+    recordPartnershipCall("research", "research", () =>
+      research(systemPrompt, userPrompt),
+    );

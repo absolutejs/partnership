@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { PartnershipContext } from "./ai";
+import { generate } from "./ai";
 import { STANDARD_MODEL } from "./models";
 
 export type PartnerEligibilityInput = {
@@ -154,7 +155,7 @@ export const assessPartnerEligibility = async (input: PartnerEligibilityInput, c
   // Keep old defaults out of the review even when a caller supplies both.
   const currentRequest = input.currentRequest?.trim();
   const review = currentRequest ? { ...input, currentRequest, requestedPartnerTypes: [currentRequest] } : input;
-  const { object } = await context.generateObject({
+  const { object } = await generate(context, {
     feature: "partnerEligibility", maxTokens: 1600,
     // Sonnet 5.5: in a replay of real sourcing candidates it judged 26/36
     // correctly with no false accepts; Haiku 5.5 rejected requested partner

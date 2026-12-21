@@ -9,6 +9,7 @@
   },
   "devDependencies": {
     "@absolutejs/changelog": "^0.9.1",
+    "@absolutejs/health": "0.7.0",
     "@types/bun": "latest",
     "typescript": "5.9.3"
   },
@@ -30,7 +31,7 @@
     "url": "https://github.com/absolutejs/partnership.git"
   },
   "scripts": {
-    "build": "rm -rf dist && bun build src/index.ts src/manifest.ts src/assessment.ts src/revenuePipeline.ts src/matchFeedback.ts --outdir dist --root ./src --target=bun --external zod && tsc --emitDeclarationOnly --project tsconfig.json && absolute-manifest emit",
+    "build": "rm -rf dist && bun build src/index.ts src/health.ts src/manifest.ts src/assessment.ts src/revenuePipeline.ts src/matchFeedback.ts --outdir dist --root ./src --target=bun --external @absolutejs/health --external zod && tsc --emitDeclarationOnly --project tsconfig.json && absolute-manifest emit",
     "release": "bun run build && bun publish",
     "test": "bun test",
     "typecheck": "tsc --noEmit",
@@ -39,7 +40,7 @@
   },
   "type": "module",
   "types": "./dist/index.d.ts",
-  "version": "0.32.0",
+  "version": "0.32.1",
   "absolutejs": {
     "manifestContract": 2
   },
@@ -48,6 +49,11 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
+    },
+    "./health": {
+      "types": "./dist/health.d.ts",
+      "import": "./dist/health.js",
+      "default": "./dist/health.js"
     },
     "./manifest": {
       "types": "./dist/manifest.d.ts",
@@ -69,6 +75,14 @@
       "types": "./dist/assessment.d.ts",
       "import": "./dist/assessment.js",
       "default": "./dist/assessment.js"
+    }
+  },
+  "peerDependencies": {
+    "@absolutejs/health": ">=0.6.0 <0.8.0"
+  },
+  "peerDependenciesMeta": {
+    "@absolutejs/health": {
+      "optional": true
     }
   }
 }

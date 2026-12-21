@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { RECEPTIVENESS_RUBRIC } from "./receptiveness";
 import type { PartnershipContext } from "./ai";
+import { generate } from "./ai";
 import { FAST_MODEL } from "./models";
 
 const DEFAULT_MODEL = FAST_MODEL;
@@ -101,7 +102,7 @@ export const classifyRelationship = async <T extends string = RelationshipType>(
     },
   };
 
-  const { object } = await ctx.generateObject({
+  const { object } = await generate(ctx, {
     feature: "classifyMatch",
     maxTokens: CLASSIFY_MAX_TOKENS,
     messages: [{ content: JSON.stringify(payload), role: "user" }],
