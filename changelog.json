@@ -5,6 +5,19 @@
 		{
 			"changes": [
 				{
+					"kind": "fixed",
+					"summary": "Installing partnership no longer brings in domutils 3 and htmlparser2 10, which have high advisories (Search 0.9)",
+					"symbols": [
+						"reviewResearchAnalysis"
+					]
+				}
+			],
+			"date": "2026-12-27",
+			"version": "0.32.2"
+		},
+		{
+			"changes": [
+				{
 					"kind": "added",
 					"summary": "Health checks for @absolutejs/health at @absolutejs/partnership/health: the host's generateObject (keyed by model id), its research call, and candidate ledger stores. Every primitive records its calls itself",
 					"symbols": [
