@@ -8,7 +8,7 @@
 					"kind": "fixed",
 					"summary": "Installing partnership no longer brings in domutils 3 and htmlparser2 10, which have high advisories (Search 0.9)",
 					"symbols": [
-						"reviewResearchAnalysis"
+						"analyzeCompetitor"
 					]
 				}
 			],
